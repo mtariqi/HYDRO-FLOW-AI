@@ -37,7 +37,16 @@ def test_perfect_metrics():
 
 def test_graph_retrieval():
     graph = LocalEvidenceGraph(
-        [Evidence("e1", "Station S003", "Negative baseline KGE", "run.json", "metric", ("S003", "KGE"))]
+        [
+            Evidence(
+                "e1",
+                "Station S003",
+                "Negative baseline KGE",
+                "run.json",
+                "metric",
+                ("S003", "KGE"),
+            )
+        ]
     )
     result = graph.query("Why is S003 KGE negative?")
     assert result[0]["evidence_id"] == "e1"
@@ -57,4 +66,3 @@ def test_end_to_end(tmp_path: Path):
     report = diagnose_station(artifacts, "S000")
     assert "evaluation:S000" in report
     assert "evaluation:S001" not in report
-

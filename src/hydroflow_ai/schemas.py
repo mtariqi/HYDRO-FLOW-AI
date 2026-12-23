@@ -24,4 +24,3 @@ class MetricBundle:
 
     def as_dict(self) -> dict[str, float]:
         return self.__dict__.copy()
-

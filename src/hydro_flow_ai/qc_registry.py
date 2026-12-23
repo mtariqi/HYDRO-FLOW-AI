@@ -20,6 +20,7 @@ defeat the entire point of screening for it. So the default logic is:
     model_eligible (both block training; "review" vs "exclude" is a
     human-facing distinction about whether adjudication is still open)
 """
+
 from __future__ import annotations
 
 import logging
@@ -80,15 +81,26 @@ def build_station_qc_summary(
     station_metrics["station_id"] = station_metrics["station_id"].astype(str)
 
     base = station_metrics[
-        ["station_id", "station_rows", "overall_rmse_cms", "overall_bias_cms",
-         "q95_rmse_cms", "q99_rmse_cms"]
+        [
+            "station_id",
+            "station_rows",
+            "overall_rmse_cms",
+            "overall_bias_cms",
+            "q95_rmse_cms",
+            "q99_rmse_cms",
+        ]
     ].copy()
 
     screen = scale_screen.copy()
     screen["station_id"] = screen["station_id"].astype(str)
     screen_cols = screen[
-        ["station_id", "mean_scale_ratio", "median_scale_ratio",
-         "central_overlap_fraction", "flagged"]
+        [
+            "station_id",
+            "mean_scale_ratio",
+            "median_scale_ratio",
+            "central_overlap_fraction",
+            "flagged",
+        ]
     ].rename(columns={"flagged": "scale_flagged"})
 
     summary = base.merge(screen_cols, on="station_id", how="left")
@@ -96,14 +108,20 @@ def build_station_qc_summary(
     reg = registry.copy()
     if not reg.empty:
         reg["station_id"] = reg["station_id"].astype(str)
-    reg_cols = reg[["station_id", "status", "reason"]].rename(
-        columns={"status": "registry_status", "reason": "registry_reason"}
-    ) if not reg.empty else pd.DataFrame(columns=["station_id", "registry_status", "registry_reason"])
+    reg_cols = (
+        reg[["station_id", "status", "reason"]].rename(
+            columns={"status": "registry_status", "reason": "registry_reason"}
+        )
+        if not reg.empty
+        else pd.DataFrame(columns=["station_id", "registry_status", "registry_reason"])
+    )
 
     summary = summary.merge(reg_cols, on="station_id", how="left")
 
     # Stations never seen by the registry get NaN here -- resolve defaults below.
-    unregistered_but_flagged = summary["registry_status"].isna() & summary["scale_flagged"].fillna(False)
+    unregistered_but_flagged = summary["registry_status"].isna() & summary["scale_flagged"].fillna(
+        False
+    )
     n_unregistered_flagged = int(unregistered_but_flagged.sum())
     if n_unregistered_flagged:
         logger.warning(

@@ -44,4 +44,3 @@ class ResidualCorrector:
     @staticmethod
     def load(path) -> "ResidualCorrector":
         return joblib.load(path)
-

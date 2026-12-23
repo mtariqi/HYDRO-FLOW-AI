@@ -20,4 +20,3 @@ def adjacency_from_metadata(frame: pd.DataFrame) -> tuple[list[str], np.ndarray]
 def network_summary(frame: pd.DataFrame) -> dict[str, int]:
     stations, adjacency = adjacency_from_metadata(frame)
     return {"stations": len(stations), "directed_edges": int((adjacency > 0).sum())}
-

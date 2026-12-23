@@ -11,6 +11,7 @@ except ImportError:  # Keeps repository importable without Airflow.
 
 
 if dag is not None:
+
     @dag(schedule="0 3 * * 1", start_date=datetime(2026, 1, 1), catchup=False, tags=["hydrology"])
     def hydroflow_batch():
         @task.bash
@@ -19,7 +20,9 @@ if dag is not None:
 
         @task.bash
         def evaluate():
-            return "hydroflow evaluate --data /data/validated.csv --artifacts /artifacts/challenger"
+            return (
+                "hydroflow evaluate --data /data/validated.csv --artifacts /artifacts/challenger"
+            )
 
         @task.bash
         def update_knowledge():
@@ -28,4 +31,3 @@ if dag is not None:
         update_knowledge.override(trigger_rule="all_success")()(evaluate()(validate_and_train()))
 
     hydroflow_batch()
-

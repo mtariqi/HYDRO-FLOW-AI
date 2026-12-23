@@ -37,9 +37,13 @@ python src/hydro_flow_ai/feature_provenance.py \
     --target-col flow_cms \
     --registry configs/feature_provenance_registry.csv
 """
+
 from __future__ import annotations
 
+import argparse
 import logging
+import os
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -88,18 +92,25 @@ def screen_feature_provenance(
     Does NOT determine approval -- see build_feature_provenance_summary.
     """
     if target_col not in df.columns:
-        raise ProvenanceError(f"Target column {target_col!r} not found. Columns present: {sorted(df.columns)}")
+        raise ProvenanceError(
+            f"Target column {target_col!r} not found. Columns present: {sorted(df.columns)}"
+        )
 
     candidate_cols = [c for c in df.columns if c != target_col and c not in identifier_columns]
     if not candidate_cols:
-        raise ProvenanceError("No candidate feature columns found after excluding target and identifiers.")
+        raise ProvenanceError(
+            "No candidate feature columns found after excluding target and identifiers."
+        )
 
     target_numeric = pd.to_numeric(df[target_col], errors="coerce")
 
     rows = []
     for col in candidate_cols:
         series = df[col]
-        is_numeric = pd.api.types.is_numeric_dtype(series) or pd.to_numeric(series, errors="coerce").notna().any()
+        is_numeric = (
+            pd.api.types.is_numeric_dtype(series)
+            or pd.to_numeric(series, errors="coerce").notna().any()
+        )
 
         n_total = len(series)
         n_missing = int(series.isna().sum())
@@ -110,7 +121,11 @@ def screen_feature_provenance(
 
         if is_numeric:
             numeric = pd.to_numeric(series, errors="coerce")
-            finite = numeric[np.isfinite(numeric.to_numpy(dtype=float))] if numeric.notna().any() else numeric
+            finite = (
+                numeric[np.isfinite(numeric.to_numpy(dtype=float))]
+                if numeric.notna().any()
+                else numeric
+            )
 
             col_min = float(finite.min()) if not finite.empty else np.nan
             col_max = float(finite.max()) if not finite.empty else np.nan
@@ -119,12 +134,16 @@ def screen_feature_provenance(
             col_std = float(finite.std()) if not finite.empty else np.nan
             col_skew = float(finite.skew()) if len(finite) > 2 else np.nan
 
-            near_constant = (n_unique <= 1) or (not np.isnan(col_std) and col_std < NEAR_CONSTANT_STD_THRESHOLD)
+            near_constant = (n_unique <= 1) or (
+                not np.isnan(col_std) and col_std < NEAR_CONSTANT_STD_THRESHOLD
+            )
             extreme_skew = not np.isnan(col_skew) and abs(col_skew) > EXTREME_SKEW_THRESHOLD
 
             paired = pd.DataFrame({"t": target_numeric, "f": finite}).dropna()
             correlation = float(paired["t"].corr(paired["f"])) if len(paired) > 2 else np.nan
-            high_correlation = not np.isnan(correlation) and abs(correlation) > HIGH_CORRELATION_THRESHOLD
+            high_correlation = (
+                not np.isnan(correlation) and abs(correlation) > HIGH_CORRELATION_THRESHOLD
+            )
         else:
             col_min = col_max = col_mean = col_median = col_std = col_skew = correlation = np.nan
             near_constant = n_unique <= 1
@@ -133,25 +152,33 @@ def screen_feature_provenance(
 
         high_missingness = pct_missing > HIGH_MISSINGNESS_THRESHOLD
 
-        flagged = name_flag or near_constant or extreme_skew or high_correlation or high_missingness
+        flagged = (
+            name_flag or near_constant or extreme_skew or high_correlation or high_missingness
+        )
 
-        rows.append({
-            "feature_name": col,
-            "dtype": str(series.dtype),
-            "n_total": n_total,
-            "n_missing": n_missing,
-            "pct_missing": pct_missing,
-            "n_unique": n_unique,
-            "min": col_min, "max": col_max, "mean": col_mean, "median": col_median,
-            "std": col_std, "skew": col_skew,
-            "correlation_with_target": correlation,
-            "name_suggests_leakage": name_flag,
-            "near_constant": near_constant,
-            "extreme_skew": extreme_skew,
-            "high_correlation": high_correlation,
-            "high_missingness": high_missingness,
-            "flagged": flagged,
-        })
+        rows.append(
+            {
+                "feature_name": col,
+                "dtype": str(series.dtype),
+                "n_total": n_total,
+                "n_missing": n_missing,
+                "pct_missing": pct_missing,
+                "n_unique": n_unique,
+                "min": col_min,
+                "max": col_max,
+                "mean": col_mean,
+                "median": col_median,
+                "std": col_std,
+                "skew": col_skew,
+                "correlation_with_target": correlation,
+                "name_suggests_leakage": name_flag,
+                "near_constant": near_constant,
+                "extreme_skew": extreme_skew,
+                "high_correlation": high_correlation,
+                "high_missingness": high_missingness,
+                "flagged": flagged,
+            }
+        )
 
     return pd.DataFrame(rows).sort_values("flagged", ascending=False).reset_index(drop=True)
 
@@ -169,7 +196,9 @@ def load_feature_registry(path: Path | None) -> pd.DataFrame:
 
     bad_statuses = set(registry["status"].unique()) - VALID_STATUSES
     if bad_statuses:
-        raise ProvenanceError(f"Feature registry contains invalid status value(s): {sorted(bad_statuses)}")
+        raise ProvenanceError(
+            f"Feature registry contains invalid status value(s): {sorted(bad_statuses)}"
+        )
 
     return registry
 
@@ -185,8 +214,10 @@ def build_feature_provenance_summary(screen: pd.DataFrame, registry: pd.DataFram
     summary = screen.copy()
 
     reg = registry.copy()
-    reg_cols = reg[["feature_name", "status", "reason", "temporal_availability"]] if not reg.empty else pd.DataFrame(
-        columns=["feature_name", "status", "reason", "temporal_availability"]
+    reg_cols = (
+        reg[["feature_name", "status", "reason", "temporal_availability"]]
+        if not reg.empty
+        else pd.DataFrame(columns=["feature_name", "status", "reason", "temporal_availability"])
     )
     summary = summary.merge(reg_cols, on="feature_name", how="left")
 
@@ -210,7 +241,9 @@ def build_feature_provenance_summary(screen: pd.DataFrame, registry: pd.DataFram
     # annotation is not fully approved -- P3 must be answered for every
     # candidate feature, not just the ones the automated screen caught.
     summary["temporal_availability_confirmed"] = summary["temporal_availability"].notna()
-    summary["approved"] = (summary["status"] == "include") & summary["temporal_availability_confirmed"]
+    summary["approved"] = (summary["status"] == "include") & summary[
+        "temporal_availability_confirmed"
+    ]
 
     return summary
 
@@ -218,10 +251,6 @@ def build_feature_provenance_summary(screen: pd.DataFrame, registry: pd.DataFram
 # ---------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------
-
-import argparse
-import os
-from dataclasses import dataclass
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA_ROOT_ENV_VAR = "NWM_DATA_ROOT"
@@ -267,12 +296,21 @@ def run(paths: Paths, target_col: str = "flow_cms") -> pd.DataFrame:
     n_approved = int(summary["approved"].sum())
     logger.info(
         "Feature provenance summary: total=%d, flagged=%d, approved=%d, blocked=%d",
-        n_total, n_flagged, n_approved, n_total - n_approved,
+        n_total,
+        n_flagged,
+        n_approved,
+        n_total - n_approved,
     )
 
-    blocked = summary.loc[~summary["approved"], ["feature_name", "flagged", "status", "temporal_availability_confirmed"]]
+    blocked = summary.loc[
+        ~summary["approved"],
+        ["feature_name", "flagged", "status", "temporal_availability_confirmed"],
+    ]
     if not blocked.empty:
-        logger.warning("\nFeatures NOT yet approved for feature engineering:\n%s", blocked.to_string(index=False))
+        logger.warning(
+            "\nFeatures NOT yet approved for feature engineering:\n%s",
+            blocked.to_string(index=False),
+        )
 
     logger.info("Saved: %s", out_path)
     return summary
@@ -280,11 +318,15 @@ def run(paths: Paths, target_col: str = "flow_cms") -> pd.DataFrame:
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     env_root = os.environ.get(DATA_ROOT_ENV_VAR)
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("--data-root", type=Path, default=Path(env_root) if env_root else None)
     parser.add_argument("--input-path", type=Path, default=None)
     parser.add_argument("--metrics-dir", type=Path, default=ROOT / "results" / "metrics")
-    parser.add_argument("--registry", type=Path, default=ROOT / "configs" / "feature_provenance_registry.csv")
+    parser.add_argument(
+        "--registry", type=Path, default=ROOT / "configs" / "feature_provenance_registry.csv"
+    )
     parser.add_argument("--target-col", type=str, default="flow_cms")
     parser.add_argument("-v", "--verbose", action="store_true")
     return parser.parse_args(argv)
@@ -294,7 +336,8 @@ def main() -> None:
     args = parse_args()
     logging.basicConfig(
         level=logging.DEBUG if args.verbose else logging.INFO,
-        format="%(asctime)s %(levelname)s %(message)s", datefmt="%H:%M:%S",
+        format="%(asctime)s %(levelname)s %(message)s",
+        datefmt="%H:%M:%S",
     )
     try:
         input_path = resolve_input_path(args.input_path, args.data_root)

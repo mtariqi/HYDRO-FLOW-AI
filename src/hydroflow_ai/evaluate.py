@@ -4,7 +4,6 @@ import json
 from pathlib import Path
 
 import numpy as np
-import pandas as pd
 
 from .data import chronological_split, read_dataset
 from .metrics import event_metrics, hydrologic_metrics
@@ -30,8 +29,12 @@ def evaluate_model(data_path: str | Path, artifacts_dir: str | Path) -> dict:
                 "failure_cohort": bool(baseline.kge <= 0),
                 "moved_above_zero": bool(baseline.kge <= 0 < corrected.kge),
                 "moved_above_0_5": bool(baseline.kge <= 0 and corrected.kge >= 0.5),
-                "baseline_events": event_metrics(group["observed_flow"], group["nwm_flow"], threshold),
-                "corrected_events": event_metrics(group["observed_flow"], group["corrected_flow"], threshold),
+                "baseline_events": event_metrics(
+                    group["observed_flow"], group["nwm_flow"], threshold
+                ),
+                "corrected_events": event_metrics(
+                    group["observed_flow"], group["corrected_flow"], threshold
+                ),
             }
         )
     failures = [row for row in station_results if row["failure_cohort"]]
@@ -49,4 +52,3 @@ def evaluate_model(data_path: str | Path, artifacts_dir: str | Path) -> dict:
     output.write_text(json.dumps(result, indent=2), encoding="utf-8")
     test.to_csv(Path(artifacts_dir) / "test_predictions.csv", index=False)
     return result
-

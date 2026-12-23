@@ -61,7 +61,6 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-
 logger = logging.getLogger(__name__)
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -69,12 +68,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DATA_ROOT_ENV_VAR = "NWM_DATA_ROOT"
 INPUT_RELATIVE = "data_model_input.parquet"
 
-DEFAULT_OUTPUT_PATH = (
-    ROOT
-    / "results"
-    / "metrics"
-    / "nwm_scale_anomaly_screen.csv"
-)
+DEFAULT_OUTPUT_PATH = ROOT / "results" / "metrics" / "nwm_scale_anomaly_screen.csv"
 
 REQUIRED_COLUMNS = {
     "station_id",
@@ -103,10 +97,7 @@ def resolve_input_path(
         return explicit.expanduser().resolve()
 
     if data_root is not None:
-        return (
-            data_root.expanduser()
-            / INPUT_RELATIVE
-        ).resolve()
+        return (data_root.expanduser() / INPUT_RELATIVE).resolve()
 
     raise ScaleAuditError(
         "Could not locate the input Parquet file.\n"
@@ -120,15 +111,10 @@ def resolve_input_path(
 def validate_columns(df: pd.DataFrame) -> None:
     """Verify that required input columns exist."""
 
-    missing = sorted(
-        REQUIRED_COLUMNS.difference(df.columns)
-    )
+    missing = sorted(REQUIRED_COLUMNS.difference(df.columns))
 
     if missing:
-        raise ScaleAuditError(
-            "Input dataset is missing required column(s): "
-            + ", ".join(missing)
-        )
+        raise ScaleAuditError("Input dataset is missing required column(s): " + ", ".join(missing))
 
 
 def finite_values(
@@ -141,9 +127,7 @@ def finite_values(
         errors="coerce",
     ).to_numpy(dtype=float)
 
-    return values[
-        np.isfinite(values)
-    ]
+    return values[np.isfinite(values)]
 
 
 def safe_ratio(
@@ -167,10 +151,7 @@ def intervals_overlap(
 ) -> bool:
     """Return True when two closed numeric intervals overlap."""
 
-    return (
-        max(low_a, low_b)
-        <= min(high_a, high_b)
-    )
+    return max(low_a, low_b) <= min(high_a, high_b)
 
 
 def screen_for_scale_anomalies(
@@ -213,24 +194,13 @@ def screen_for_scale_anomalies(
     validate_columns(df)
 
     if ratio_threshold <= 1:
-        raise ValueError(
-            "ratio_threshold must be greater than 1."
-        )
+        raise ValueError("ratio_threshold must be greater than 1.")
 
-    if not (
-        0 <= lower_quantile
-        < upper_quantile
-        <= 1
-    ):
-        raise ValueError(
-            "Quantiles must satisfy "
-            "0 <= lower_quantile < upper_quantile <= 1."
-        )
+    if not (0 <= lower_quantile < upper_quantile <= 1):
+        raise ValueError("Quantiles must satisfy 0 <= lower_quantile < upper_quantile <= 1.")
 
     if min_rows < 2:
-        raise ValueError(
-            "min_rows must be at least 2."
-        )
+        raise ValueError("min_rows must be at least 2.")
 
     rows: list[dict[str, object]] = []
 
@@ -238,21 +208,13 @@ def screen_for_scale_anomalies(
         "station_id",
         sort=True,
     ):
-        obs = finite_values(
-            group["flow_cms"]
-        )
+        obs = finite_values(group["flow_cms"])
 
-        nwm = finite_values(
-            group["NWM_flow"]
-        )
+        nwm = finite_values(group["NWM_flow"])
 
-        if (
-            len(obs) < min_rows
-            or len(nwm) < min_rows
-        ):
+        if len(obs) < min_rows or len(nwm) < min_rows:
             logger.warning(
-                "Station %s has insufficient finite data "
-                "(obs=%d, NWM=%d); skipping.",
+                "Station %s has insufficient finite data (obs=%d, NWM=%d); skipping.",
                 station,
                 len(obs),
                 len(nwm),
@@ -319,13 +281,9 @@ def screen_for_scale_anomalies(
             nwm_q_high,
         )
 
-        no_range_overlap = (
-            not full_overlap
-        )
+        no_range_overlap = not full_overlap
 
-        no_central_range_overlap = (
-            not central_overlap
-        )
+        no_central_range_overlap = not central_overlap
 
         # ---------------------------------------------------------
         # Mean / median scale ratios
@@ -341,26 +299,13 @@ def screen_for_scale_anomalies(
             obs_median,
         )
 
-        reciprocal_threshold = (
-            1.0 / ratio_threshold
-        )
+        reciprocal_threshold = 1.0 / ratio_threshold
 
-        large_mean_ratio = (
-            mean_ratio > ratio_threshold
-            or mean_ratio
-            < reciprocal_threshold
-        )
+        large_mean_ratio = mean_ratio > ratio_threshold or mean_ratio < reciprocal_threshold
 
-        large_median_ratio = (
-            median_ratio > ratio_threshold
-            or median_ratio
-            < reciprocal_threshold
-        )
+        large_median_ratio = median_ratio > ratio_threshold or median_ratio < reciprocal_threshold
 
-        large_scale_ratio = (
-            large_mean_ratio
-            or large_median_ratio
-        )
+        large_scale_ratio = large_mean_ratio or large_median_ratio
 
         # ---------------------------------------------------------
         # Log-ratio severity
@@ -370,20 +315,12 @@ def screen_for_scale_anomalies(
         # ---------------------------------------------------------
 
         log_mean_ratio = (
-            float(np.log(mean_ratio))
-            if (
-                np.isfinite(mean_ratio)
-                and mean_ratio > 0
-            )
-            else np.nan
+            float(np.log(mean_ratio)) if (np.isfinite(mean_ratio) and mean_ratio > 0) else np.nan
         )
 
         log_median_ratio = (
             float(np.log(median_ratio))
-            if (
-                np.isfinite(median_ratio)
-                and median_ratio > 0
-            )
+            if (np.isfinite(median_ratio) and median_ratio > 0)
             else np.nan
         )
 
@@ -416,35 +353,23 @@ def screen_for_scale_anomalies(
             nwm_q_high,
         )
 
-        enclosing_span_width = (
-            enclosing_span_high
-            - enclosing_span_low
-        )
+        enclosing_span_width = enclosing_span_high - enclosing_span_low
 
         central_overlap_fraction = (
-            overlap_width
-            / enclosing_span_width
-            if enclosing_span_width > 0
-            else 1.0
+            overlap_width / enclosing_span_width if enclosing_span_width > 0 else 1.0
         )
 
         # ---------------------------------------------------------
         # Final anomaly flag
         # ---------------------------------------------------------
 
-        flagged = (
-            no_range_overlap
-            or no_central_range_overlap
-            or large_scale_ratio
-        )
+        flagged = no_range_overlap or no_central_range_overlap or large_scale_ratio
 
         rows.append(
             {
                 "station_id": station,
-
                 "n_obs": len(obs),
                 "n_nwm": len(nwm),
-
                 # Observed distribution
                 "obs_min_cms": obs_min,
                 "obs_q_low_cms": obs_q_low,
@@ -452,7 +377,6 @@ def screen_for_scale_anomalies(
                 "obs_mean_cms": obs_mean,
                 "obs_q_high_cms": obs_q_high,
                 "obs_max_cms": obs_max,
-
                 # NWM distribution
                 "nwm_min_cms": nwm_min,
                 "nwm_q_low_cms": nwm_q_low,
@@ -460,45 +384,19 @@ def screen_for_scale_anomalies(
                 "nwm_mean_cms": nwm_mean,
                 "nwm_q_high_cms": nwm_q_high,
                 "nwm_max_cms": nwm_max,
-
                 # Scale diagnostics
                 "mean_scale_ratio": mean_ratio,
                 "median_scale_ratio": median_ratio,
-
-                "log_mean_scale_ratio": (
-                    log_mean_ratio
-                ),
-
-                "log_median_scale_ratio": (
-                    log_median_ratio
-                ),
-
+                "log_mean_scale_ratio": (log_mean_ratio),
+                "log_median_scale_ratio": (log_median_ratio),
                 # Range diagnostics
-                "central_overlap_fraction": (
-                    central_overlap_fraction
-                ),
-
-                "no_range_overlap": (
-                    no_range_overlap
-                ),
-
-                "no_central_range_overlap": (
-                    no_central_range_overlap
-                ),
-
+                "central_overlap_fraction": (central_overlap_fraction),
+                "no_range_overlap": (no_range_overlap),
+                "no_central_range_overlap": (no_central_range_overlap),
                 # Ratio diagnostics
-                "large_mean_ratio": (
-                    large_mean_ratio
-                ),
-
-                "large_median_ratio": (
-                    large_median_ratio
-                ),
-
-                "large_scale_ratio": (
-                    large_scale_ratio
-                ),
-
+                "large_mean_ratio": (large_mean_ratio),
+                "large_median_ratio": (large_median_ratio),
+                "large_scale_ratio": (large_scale_ratio),
                 "flagged": flagged,
             }
         )
@@ -506,31 +404,19 @@ def screen_for_scale_anomalies(
     result = pd.DataFrame(rows)
 
     if result.empty:
-        raise ScaleAuditError(
-            "No stations contained enough finite data "
-            "to evaluate."
-        )
+        raise ScaleAuditError("No stations contained enough finite data to evaluate.")
 
     # -------------------------------------------------------------
     # Symmetric severity score
     # -------------------------------------------------------------
 
     result["_severity"] = np.maximum(
-        np.abs(
-            result[
-                "log_mean_scale_ratio"
-            ].fillna(0.0)
-        ),
-        np.abs(
-            result[
-                "log_median_scale_ratio"
-            ].fillna(0.0)
-        ),
+        np.abs(result["log_mean_scale_ratio"].fillna(0.0)),
+        np.abs(result["log_median_scale_ratio"].fillna(0.0)),
     )
 
     result = (
-        result
-        .sort_values(
+        result.sort_values(
             [
                 "flagged",
                 "_severity",
@@ -540,9 +426,7 @@ def screen_for_scale_anomalies(
                 False,
             ],
         )
-        .drop(
-            columns="_severity"
-        )
+        .drop(columns="_severity")
         .reset_index(drop=True)
     )
 
@@ -554,25 +438,17 @@ def parse_args(
 ) -> argparse.Namespace:
     """Parse command-line arguments."""
 
-    env_root = os.environ.get(
-        DATA_ROOT_ENV_VAR
-    )
+    env_root = os.environ.get(DATA_ROOT_ENV_VAR)
 
     parser = argparse.ArgumentParser(
         description=__doc__,
-        formatter_class=(
-            argparse.RawDescriptionHelpFormatter
-        ),
+        formatter_class=(argparse.RawDescriptionHelpFormatter),
     )
 
     parser.add_argument(
         "--data-root",
         type=Path,
-        default=(
-            Path(env_root)
-            if env_root
-            else None
-        ),
+        default=(Path(env_root) if env_root else None),
         help=(
             "Directory containing data_model_input.parquet. "
             f"Defaults to ${DATA_ROOT_ENV_VAR} when defined."
@@ -583,59 +459,42 @@ def parse_args(
         "--input-path",
         type=Path,
         default=None,
-        help=(
-            "Direct path to data_model_input.parquet. "
-            "Overrides --data-root."
-        ),
+        help=("Direct path to data_model_input.parquet. Overrides --data-root."),
     )
 
     parser.add_argument(
         "--output-path",
         type=Path,
         default=DEFAULT_OUTPUT_PATH,
-        help=(
-            "CSV path for anomaly-screen results."
-        ),
+        help=("CSV path for anomaly-screen results."),
     )
 
     parser.add_argument(
         "--ratio-threshold",
         type=float,
         default=5.0,
-        help=(
-            "Flag mean or median NWM/observed ratios "
-            "above this value or below its reciprocal."
-        ),
+        help=("Flag mean or median NWM/observed ratios above this value or below its reciprocal."),
     )
 
     parser.add_argument(
         "--lower-quantile",
         type=float,
         default=0.05,
-        help=(
-            "Lower bound for the central-range "
-            "overlap diagnostic."
-        ),
+        help=("Lower bound for the central-range overlap diagnostic."),
     )
 
     parser.add_argument(
         "--upper-quantile",
         type=float,
         default=0.95,
-        help=(
-            "Upper bound for the central-range "
-            "overlap diagnostic."
-        ),
+        help=("Upper bound for the central-range overlap diagnostic."),
     )
 
     parser.add_argument(
         "--min-rows",
         type=int,
         default=20,
-        help=(
-            "Minimum finite observations required "
-            "for a station to be screened."
-        ),
+        help=("Minimum finite observations required for a station to be screened."),
     )
 
     parser.add_argument(
@@ -648,25 +507,13 @@ def parse_args(
     args = parser.parse_args(argv)
 
     if args.ratio_threshold <= 1:
-        parser.error(
-            "--ratio-threshold must be > 1."
-        )
+        parser.error("--ratio-threshold must be > 1.")
 
-    if not (
-        0
-        <= args.lower_quantile
-        < args.upper_quantile
-        <= 1
-    ):
-        parser.error(
-            "--lower-quantile and --upper-quantile must satisfy "
-            "0 <= lower < upper <= 1."
-        )
+    if not (0 <= args.lower_quantile < args.upper_quantile <= 1):
+        parser.error("--lower-quantile and --upper-quantile must satisfy 0 <= lower < upper <= 1.")
 
     if args.min_rows < 2:
-        parser.error(
-            "--min-rows must be at least 2."
-        )
+        parser.error("--min-rows must be at least 2.")
 
     return args
 
@@ -677,16 +524,8 @@ def main() -> None:
     args = parse_args()
 
     logging.basicConfig(
-        level=(
-            logging.DEBUG
-            if args.verbose
-            else logging.INFO
-        ),
-        format=(
-            "%(asctime)s "
-            "%(levelname)s "
-            "%(message)s"
-        ),
+        level=(logging.DEBUG if args.verbose else logging.INFO),
+        format=("%(asctime)s %(levelname)s %(message)s"),
         datefmt="%H:%M:%S",
     )
 
@@ -697,40 +536,26 @@ def main() -> None:
         )
 
         if not input_path.exists():
-            raise ScaleAuditError(
-                f"Input file does not exist: {input_path}"
-            )
+            raise ScaleAuditError(f"Input file does not exist: {input_path}")
 
         logger.info(
             "Loading input dataset: %s",
             input_path,
         )
 
-        df = pd.read_parquet(
-            input_path
-        )
+        df = pd.read_parquet(input_path)
 
         logger.info(
             "Loaded %d rows across %d station(s).",
             len(df),
-            (
-                df["station_id"].nunique()
-                if "station_id" in df.columns
-                else 0
-            ),
+            (df["station_id"].nunique() if "station_id" in df.columns else 0),
         )
 
         result = screen_for_scale_anomalies(
             df,
-            ratio_threshold=(
-                args.ratio_threshold
-            ),
-            lower_quantile=(
-                args.lower_quantile
-            ),
-            upper_quantile=(
-                args.upper_quantile
-            ),
+            ratio_threshold=(args.ratio_threshold),
+            lower_quantile=(args.lower_quantile),
+            upper_quantile=(args.upper_quantile),
             min_rows=args.min_rows,
         )
 
@@ -744,23 +569,15 @@ def main() -> None:
             index=False,
         )
 
-        flagged = result[
-            result["flagged"]
-        ]
+        flagged = result[result["flagged"]]
 
         print()
-        print(
-            "NWM SCALE-ANOMALY SCREEN"
-        )
+        print("NWM SCALE-ANOMALY SCREEN")
         print("=" * 72)
 
-        print(
-            f"Stations evaluated : {len(result)}"
-        )
+        print(f"Stations evaluated : {len(result)}")
 
-        print(
-            f"Stations flagged   : {len(flagged)}"
-        )
+        print(f"Stations flagged   : {len(flagged)}")
 
         display_columns = [
             "station_id",
@@ -776,27 +593,14 @@ def main() -> None:
         ]
 
         if not flagged.empty:
+            print("\nFLAGGED STATIONS")
 
-            print(
-                "\nFLAGGED STATIONS"
-            )
-
-            print(
-                flagged[
-                    display_columns
-                ].to_string(
-                    index=False
-                )
-            )
+            print(flagged[display_columns].to_string(index=False))
 
         else:
-            print(
-                "\nNo stations were flagged."
-            )
+            print("\nNo stations were flagged.")
 
-        print(
-            f"\nSaved: {args.output_path}"
-        )
+        print(f"\nSaved: {args.output_path}")
 
     except ScaleAuditError as exc:
         logger.error(

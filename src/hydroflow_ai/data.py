@@ -7,7 +7,6 @@ import pandas as pd
 
 from .schemas import Split
 
-
 FEATURES = [
     "nwm_flow",
     "precipitation",
@@ -49,14 +48,21 @@ def make_synthetic_dataset(
         swe = np.maximum(0, 90 - temperature * 4 + rng.normal(0, 6, periods))
         soil = np.clip(0.25 + np.convolve(precipitation, np.ones(16) / 45, mode="same"), 0, 1)
         storage_change = (
-            np.convolve(precipitation, np.ones(12) / 30, mode="same")
-            - np.convolve(np.maximum(temperature, 0), np.ones(12) / 300, mode="same")
-        ) if regulated else np.zeros(periods)
+            (
+                np.convolve(precipitation, np.ones(12) / 30, mode="same")
+                - np.convolve(np.maximum(temperature, 0), np.ones(12) / 300, mode="same")
+            )
+            if regulated
+            else np.zeros(periods)
+        )
         seasonal = 5 + 2.5 * np.sin(2 * np.pi * day / 365)
         runoff = precipitation * (1.5 + 2.5 * soil) + np.maximum(temperature, 0) * swe / 500
         observed = np.maximum(
             0.05,
-            seasonal + runoff + 0.20 * upstream_truth - regulated * 1.8 * storage_change
+            seasonal
+            + runoff
+            + 0.20 * upstream_truth
+            - regulated * 1.8 * storage_change
             + rng.normal(0, 0.65, periods),
         )
         if idx % 5 == 0:
@@ -79,7 +85,9 @@ def make_synthetic_dataset(
                 + rng.normal(0, 1.1, periods),
             )
         residual = observed - nwm_flow
-        recent_residual = pd.Series(residual).shift(1).rolling(4, min_periods=1).mean().fillna(0).to_numpy()
+        recent_residual = (
+            pd.Series(residual).shift(1).rolling(4, min_periods=1).mean().fillna(0).to_numpy()
+        )
         frame = pd.DataFrame(
             {
                 "timestamp": timestamps,
@@ -119,7 +127,9 @@ def validate_dataset(frame: pd.DataFrame) -> None:
         raise ValueError("Non-finite modelling values detected")
 
 
-def chronological_split(frame: pd.DataFrame, train_fraction=0.70, validation_fraction=0.15) -> Split:
+def chronological_split(
+    frame: pd.DataFrame, train_fraction=0.70, validation_fraction=0.15
+) -> Split:
     timestamps = np.array(sorted(pd.to_datetime(frame["timestamp"], utc=True).unique()))
     first = int(len(timestamps) * train_fraction)
     second = int(len(timestamps) * (train_fraction + validation_fraction))
@@ -137,4 +147,3 @@ def read_dataset(path: str | Path) -> pd.DataFrame:
     frame = pd.read_csv(path, parse_dates=["timestamp"])
     validate_dataset(frame)
     return frame
-

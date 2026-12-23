@@ -11,7 +11,6 @@ from .data import FEATURES
 from .diagnostics import diagnose_station
 from .model import ResidualCorrector
 
-
 ARTIFACTS = Path(os.getenv("HYDROFLOW_ARTIFACTS", "artifacts"))
 app = FastAPI(title="HYDRO-FLOW-AI", version="0.2.0")
 
@@ -47,4 +46,3 @@ def diagnose(station_id: str):
         return {"station_id": station_id, "report": diagnose_station(ARTIFACTS, station_id)}
     except FileNotFoundError as error:
         raise HTTPException(404, str(error)) from error
-

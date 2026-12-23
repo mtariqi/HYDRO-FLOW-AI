@@ -200,7 +200,9 @@ def finite_observed_subset(df: pd.DataFrame) -> pd.DataFrame:
 # ---------------------------------------------------------------------
 
 
-def metrics(obs: pd.Series, pred: pd.Series, *, label: str = "", min_rows: int = DEFAULT_MIN_ROWS) -> dict:
+def metrics(
+    obs: pd.Series, pred: pd.Series, *, label: str = "", min_rows: int = DEFAULT_MIN_ROWS
+) -> dict:
     obs_arr = pd.to_numeric(obs, errors="coerce").to_numpy(dtype=float)
     pred_arr = pd.to_numeric(pred, errors="coerce").to_numpy(dtype=float)
     valid = np.isfinite(obs_arr) & np.isfinite(pred_arr)
@@ -211,30 +213,44 @@ def metrics(obs: pd.Series, pred: pd.Series, *, label: str = "", min_rows: int =
     n_valid = int(valid.sum())
     n_removed = n_total - n_valid
 
-    result = {"n_total": n_total, "n_valid": n_valid, "n_removed": n_removed,
-              "rmse": np.nan, "mae": np.nan, "bias": np.nan}
+    result = {
+        "n_total": n_total,
+        "n_valid": n_valid,
+        "n_removed": n_removed,
+        "rmse": np.nan,
+        "mae": np.nan,
+        "bias": np.nan,
+    }
 
     if n_valid < min_rows:
         if n_total:
             logger.warning(
-                "%s: only %d valid finite row(s) out of %d; minimum required is %d. Reporting NaN metrics.",
-                label or "regime", n_valid, n_total, min_rows,
+                "%s: only %d valid finite row(s) out of %d; "
+                "minimum required is %d. Reporting NaN metrics.",
+                label or "regime",
+                n_valid,
+                n_total,
+                min_rows,
             )
         return result
 
     errors = pred_clean - obs_clean
-    result.update({
-        "rmse": float(np.sqrt(mean_squared_error(obs_clean, pred_clean))),
-        "mae": float(mean_absolute_error(obs_clean, pred_clean)),
-        "bias": float(errors.mean()),
-    })
+    result.update(
+        {
+            "rmse": float(np.sqrt(mean_squared_error(obs_clean, pred_clean))),
+            "mae": float(mean_absolute_error(obs_clean, pred_clean)),
+            "bias": float(errors.mean()),
+        }
+    )
     return result
 
 
 def evaluate_global(df: pd.DataFrame, *, min_rows: int) -> pd.DataFrame:
     finite_df = finite_observed_subset(df)
     if finite_df.empty:
-        raise EvaluationError("No finite observed flow values are available for global threshold calculation.")
+        raise EvaluationError(
+            "No finite observed flow values are available for global threshold calculation."
+        )
 
     q95 = float(finite_df["flow_cms"].quantile(0.95))
     q99 = float(finite_df["flow_cms"].quantile(0.99))
@@ -246,8 +262,17 @@ def evaluate_global(df: pd.DataFrame, *, min_rows: int) -> pd.DataFrame:
     }
     rows = []
     for regime, (subset, threshold) in regimes.items():
-        result = metrics(subset["flow_cms"], subset["NWM_flow"], label=f"global/{regime}", min_rows=min_rows)
-        rows.append({"regime": regime, "threshold_scope": "pooled_diagnostic", "threshold_cms": threshold, **result})
+        result = metrics(
+            subset["flow_cms"], subset["NWM_flow"], label=f"global/{regime}", min_rows=min_rows
+        )
+        rows.append(
+            {
+                "regime": regime,
+                "threshold_scope": "pooled_diagnostic",
+                "threshold_cms": threshold,
+                **result,
+            }
+        )
     return pd.DataFrame(rows)
 
 
@@ -266,30 +291,59 @@ def evaluate_by_station(df: pd.DataFrame, *, min_rows: int) -> pd.DataFrame:
         q95_subset = finite_obs[finite_obs["flow_cms"] >= station_q95]
         q99_subset = finite_obs[finite_obs["flow_cms"] >= station_q99]
 
-        overall = metrics(group["flow_cms"], group["NWM_flow"], label=f"station {station}/ALL", min_rows=min_rows)
-        q95_metrics = metrics(q95_subset["flow_cms"], q95_subset["NWM_flow"], label=f"station {station}/Q95+", min_rows=min_rows)
-        q99_metrics = metrics(q99_subset["flow_cms"], q99_subset["NWM_flow"], label=f"station {station}/Q99+", min_rows=min_rows)
+        overall = metrics(
+            group["flow_cms"], group["NWM_flow"], label=f"station {station}/ALL", min_rows=min_rows
+        )
+        q95_metrics = metrics(
+            q95_subset["flow_cms"],
+            q95_subset["NWM_flow"],
+            label=f"station {station}/Q95+",
+            min_rows=min_rows,
+        )
+        q99_metrics = metrics(
+            q99_subset["flow_cms"],
+            q99_subset["NWM_flow"],
+            label=f"station {station}/Q99+",
+            min_rows=min_rows,
+        )
 
         nwm_numeric = pd.to_numeric(group["NWM_flow"], errors="coerce")
         finite_nwm = nwm_numeric[np.isfinite(nwm_numeric.to_numpy(dtype=float))]
         nwm_max = float(finite_nwm.max()) if not finite_nwm.empty else np.nan
 
-        rows.append({
-            "station_id": station, "start": group["datetime"].min(), "end": group["datetime"].max(),
-            "station_rows": len(group), "obs_mean_cms": float(finite_obs["flow_cms"].mean()),
-            "obs_max_cms": float(finite_obs["flow_cms"].max()), "nwm_max_cms": nwm_max,
-            "overall_n_total": overall["n_total"], "overall_n_valid": overall["n_valid"],
-            "overall_n_removed": overall["n_removed"], "overall_bias_cms": overall["bias"],
-            "overall_mae_cms": overall["mae"], "overall_rmse_cms": overall["rmse"],
-            "q95_cms": station_q95, "q95_n_total": q95_metrics["n_total"], "q95_n_valid": q95_metrics["n_valid"],
-            "q95_n_removed": q95_metrics["n_removed"], "q95_bias_cms": q95_metrics["bias"],
-            "q95_mae_cms": q95_metrics["mae"], "q95_rmse_cms": q95_metrics["rmse"],
-            "q95_sufficient_samples": q95_metrics["n_valid"] >= min_rows,
-            "q99_cms": station_q99, "q99_n_total": q99_metrics["n_total"], "q99_n_valid": q99_metrics["n_valid"],
-            "q99_n_removed": q99_metrics["n_removed"], "q99_bias_cms": q99_metrics["bias"],
-            "q99_mae_cms": q99_metrics["mae"], "q99_rmse_cms": q99_metrics["rmse"],
-            "q99_sufficient_samples": q99_metrics["n_valid"] >= min_rows,
-        })
+        rows.append(
+            {
+                "station_id": station,
+                "start": group["datetime"].min(),
+                "end": group["datetime"].max(),
+                "station_rows": len(group),
+                "obs_mean_cms": float(finite_obs["flow_cms"].mean()),
+                "obs_max_cms": float(finite_obs["flow_cms"].max()),
+                "nwm_max_cms": nwm_max,
+                "overall_n_total": overall["n_total"],
+                "overall_n_valid": overall["n_valid"],
+                "overall_n_removed": overall["n_removed"],
+                "overall_bias_cms": overall["bias"],
+                "overall_mae_cms": overall["mae"],
+                "overall_rmse_cms": overall["rmse"],
+                "q95_cms": station_q95,
+                "q95_n_total": q95_metrics["n_total"],
+                "q95_n_valid": q95_metrics["n_valid"],
+                "q95_n_removed": q95_metrics["n_removed"],
+                "q95_bias_cms": q95_metrics["bias"],
+                "q95_mae_cms": q95_metrics["mae"],
+                "q95_rmse_cms": q95_metrics["rmse"],
+                "q95_sufficient_samples": q95_metrics["n_valid"] >= min_rows,
+                "q99_cms": station_q99,
+                "q99_n_total": q99_metrics["n_total"],
+                "q99_n_valid": q99_metrics["n_valid"],
+                "q99_n_removed": q99_metrics["n_removed"],
+                "q99_bias_cms": q99_metrics["bias"],
+                "q99_mae_cms": q99_metrics["mae"],
+                "q99_rmse_cms": q99_metrics["rmse"],
+                "q99_sufficient_samples": q99_metrics["n_valid"] >= min_rows,
+            }
+        )
 
     result = pd.DataFrame(rows)
     if result.empty:
@@ -336,7 +390,8 @@ def run(
         logger.warning(
             "Input contains non-finite values: %d in flow_cms, %d in NWM_flow. "
             "These will be removed pairwise within each metric regime.",
-            n_bad_flow, n_bad_nwm,
+            n_bad_flow,
+            n_bad_nwm,
         )
 
     # -------------------------------------------------------------
@@ -398,7 +453,10 @@ def run(
 
     logger.info(
         "Station QC summary: total=%d, scale-flagged=%d, model-eligible=%d, blocked=%d",
-        n_total_stations, n_flagged, n_eligible, n_blocked,
+        n_total_stations,
+        n_flagged,
+        n_eligible,
+        n_blocked,
     )
 
     blocked = station_qc.loc[
@@ -406,16 +464,30 @@ def run(
         ["station_id", "scale_flagged", "registry_status", "registry_reason"],
     ]
     if not blocked.empty:
-        logger.warning("\nStations currently blocked from pooled modeling:\n%s", blocked.to_string(index=False))
+        logger.warning(
+            "\nStations currently blocked from pooled modeling:\n%s",
+            blocked.to_string(index=False),
+        )
 
     # -------------------------------------------------------------
     # Console summary
     # -------------------------------------------------------------
-    logger.info("\nGLOBAL RAW NWM (pooled thresholds — diagnostic only)\n%s", global_metrics.to_string(index=False))
+    logger.info(
+        "\nGLOBAL RAW NWM (pooled thresholds — diagnostic only)\n%s",
+        global_metrics.to_string(index=False),
+    )
 
     display_columns = [
-        "station_id", "station_rows", "overall_bias_cms", "overall_rmse_cms",
-        "q95_cms", "q95_n_valid", "q95_rmse_cms", "q99_cms", "q99_n_valid", "q99_rmse_cms",
+        "station_id",
+        "station_rows",
+        "overall_bias_cms",
+        "overall_rmse_cms",
+        "q95_cms",
+        "q95_n_valid",
+        "q95_rmse_cms",
+        "q99_cms",
+        "q99_n_valid",
+        "q99_rmse_cms",
     ]
     logger.info(
         "\nWorst 20 stations by station-specific Q95 RMSE\n%s",
@@ -441,24 +513,62 @@ def run(
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     env_root = os.environ.get(DATA_ROOT_ENV_VAR)
 
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
 
-    parser.add_argument("--data-root", type=Path, default=Path(env_root) if env_root else None,
-                         help=f"Directory containing data_model_input.parquet. Defaults to ${DATA_ROOT_ENV_VAR} when defined.")
-    parser.add_argument("--input-path", type=Path, default=None,
-                         help="Direct path to data_model_input.parquet. Overrides --data-root.")
-    parser.add_argument("--metrics-dir", type=Path, default=ROOT / "results" / "metrics",
-                         help="Directory for CSV metric outputs.")
-    parser.add_argument("--exclusion-registry", type=Path, default=ROOT / "configs" / "station_exclusions.csv",
-                         help="Station adjudication registry. Stations with status 'review' or 'exclude' are model_eligible=False.")
-    parser.add_argument("--min-rows", type=int, default=DEFAULT_MIN_ROWS,
-                         help="Minimum number of valid observation/prediction pairs required to report metrics for a regime.")
-    parser.add_argument("--scale-ratio-threshold", type=float, default=5.0,
-                         help="NWM/observed scale-ratio threshold for anomaly screening.")
+    parser.add_argument(
+        "--data-root",
+        type=Path,
+        default=Path(env_root) if env_root else None,
+        help=(
+            "Directory containing data_model_input.parquet. "
+            f"Defaults to ${DATA_ROOT_ENV_VAR} when defined."
+        ),
+    )
+    parser.add_argument(
+        "--input-path",
+        type=Path,
+        default=None,
+        help="Direct path to data_model_input.parquet. Overrides --data-root.",
+    )
+    parser.add_argument(
+        "--metrics-dir",
+        type=Path,
+        default=ROOT / "results" / "metrics",
+        help="Directory for CSV metric outputs.",
+    )
+    parser.add_argument(
+        "--exclusion-registry",
+        type=Path,
+        default=ROOT / "configs" / "station_exclusions.csv",
+        help=(
+            "Station adjudication registry. Stations with status 'review' "
+            "or 'exclude' are model_eligible=False."
+        ),
+    )
+    parser.add_argument(
+        "--min-rows",
+        type=int,
+        default=DEFAULT_MIN_ROWS,
+        help=(
+            "Minimum number of valid observation/prediction pairs required "
+            "to report metrics for a regime."
+        ),
+    )
+    parser.add_argument(
+        "--scale-ratio-threshold",
+        type=float,
+        default=5.0,
+        help="NWM/observed scale-ratio threshold for anomaly screening.",
+    )
     parser.add_argument("--scale-lower-quantile", type=float, default=0.05)
     parser.add_argument("--scale-upper-quantile", type=float, default=0.95)
-    parser.add_argument("--fail-on-duplicate-site-date", action="store_true",
-                         help="Treat duplicate (station_id, datetime) rows as a fatal data-integrity error.")
+    parser.add_argument(
+        "--fail-on-duplicate-site-date",
+        action="store_true",
+        help="Treat duplicate (station_id, datetime) rows as a fatal data-integrity error.",
+    )
     parser.add_argument("-v", "--verbose", action="store_true", help="Enable debug logging.")
 
     args = parser.parse_args(argv)
@@ -468,7 +578,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     if args.scale_ratio_threshold <= 1:
         parser.error("--scale-ratio-threshold must be > 1.")
     if not (0 <= args.scale_lower_quantile < args.scale_upper_quantile <= 1):
-        parser.error("--scale-lower-quantile and --scale-upper-quantile must satisfy 0 <= lower < upper <= 1.")
+        parser.error(
+            "--scale-lower-quantile and --scale-upper-quantile must satisfy "
+            "0 <= lower < upper <= 1."
+        )
 
     return args
 

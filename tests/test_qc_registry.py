@@ -1,3 +1,11 @@
+# ==============================================================================
+# Project     : HYDRO-FLOW-AI
+# File        : tests/test_qc_registry.py
+# Author      : Md Tariqul Islam | Northeastern University
+# Affiliation : SCIRED | Ada Forsyth Institute | University of Western Florida |
+#               University of Arkansas for Medical Sciences
+# ==============================================================================
+
 """Tests for the exclusion registry and station QC summary join.
 
 The critical behavior under test: a station flagged by the scale

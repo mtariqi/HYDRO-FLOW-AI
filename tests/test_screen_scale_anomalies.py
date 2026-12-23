@@ -1,3 +1,11 @@
+# ==============================================================================
+# Project     : HYDRO-FLOW-AI
+# File        : tests/test_screen_scale_anomalies.py
+# Author      : Md Tariqul Islam | Northeastern University
+# Affiliation : SCIRED | Ada Forsyth Institute | University of Western Florida |
+#               University of Arkansas for Medical Sciences
+# ==============================================================================
+
 """Regression tests for screen_scale_anomalies.py.
 
 HIDDEN_BY_OUTLIER is the most important case here: it's not a syntax

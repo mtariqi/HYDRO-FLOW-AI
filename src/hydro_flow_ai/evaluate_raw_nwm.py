@@ -1,3 +1,11 @@
+# ==============================================================================
+# Project     : HYDRO-FLOW-AI
+# File        : src/hydro_flow_ai/evaluate_raw_nwm.py
+# Author      : Md Tariqul Islam | Northeastern University
+# Affiliation : SCIRED | Ada Forsyth Institute | University of Western Florida |
+#               University of Arkansas for Medical Sciences
+# ==============================================================================
+
 """
 Evaluate raw National Water Model (NWM) streamflow against observed discharge.
 

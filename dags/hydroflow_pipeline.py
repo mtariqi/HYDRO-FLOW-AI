@@ -1,3 +1,11 @@
+# ==============================================================================
+# Project     : HYDRO-FLOW-AI
+# File        : dags/hydroflow_pipeline.py
+# Author      : Md Tariqul Islam | Northeastern University
+# Affiliation : SCIRED | Ada Forsyth Institute | University of Western Florida |
+#               University of Arkansas for Medical Sciences
+# ==============================================================================
+
 """Optional Airflow DAG for batch retraining; live inference stays outside Airflow."""
 
 from __future__ import annotations

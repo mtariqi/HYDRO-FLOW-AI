@@ -1,3 +1,11 @@
+# ==============================================================================
+# Project     : HYDRO-FLOW-AI
+# File        : src/hydro_flow_ai/screen_scale_anomalies.py
+# Author      : Md Tariqul Islam | Northeastern University
+# Affiliation : SCIRED | Ada Forsyth Institute | University of Western Florida |
+#               University of Arkansas for Medical Sciences
+# ==============================================================================
+
 """Screen stations for severe NWM-versus-observed scale anomalies.
 
 This module identifies stations where raw National Water Model (NWM)

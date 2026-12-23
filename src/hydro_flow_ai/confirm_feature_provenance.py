@@ -132,7 +132,10 @@ def test_climatology_reconstruction(df: pd.DataFrame) -> pd.DataFrame:
         recommended_status = (
             "exclude (confirmed full-record climatology of target)"
             if allclose
-            else "keep at review (reconstruction does not match -- hypothesis not confirmed by this test)"
+            else (
+                "keep at review (reconstruction does not match -- hypothesis not confirmed by "
+                "this test)"
+            )
         )
 
         rows.append(
@@ -210,7 +213,10 @@ def test_seasonal_encoding(df: pd.DataFrame) -> pd.DataFrame:
         if best_allclose:
             recommended_status = f"include (confirmed: exact reconstruction as {best_name})"
         elif abs(best_corr) > EXACT_MATCH_THRESHOLD:
-            recommended_status = f"keep at review (high correlation with {best_name} but NOT an exact reconstruction -- investigate scale/offset)"
+            recommended_status = (
+                f"keep at review (high correlation with {best_name} but NOT an exact "
+                "reconstruction -- investigate scale/offset)"
+            )
         else:
             recommended_status = "keep at review (no candidate encoding matches closely)"
 
@@ -287,8 +293,10 @@ def diagnose_climatology_year_trend(df: pd.DataFrame) -> pd.DataFrame:
         if len(subset) > 2:
             correlation = float(np.corrcoef(subset["year"], subset["mean_abs_diff"])[0, 1])
             logger.info(
-                "%s: correlation(year, mean_abs_diff) = %.4f (negative & strong => consistent with an "
-                "expanding/non-leaky climatology; near-zero => consistent with a constant alignment artifact)",
+                "%s: correlation(year, mean_abs_diff) = %.4f (negative & strong => consistent "
+                "with an "
+                "expanding/non-leaky climatology; near-zero => consistent with a constant "
+                "alignment artifact)",
                 col,
                 correlation,
             )
@@ -366,9 +374,13 @@ def search_seasonal_encoding_shifts(df: pd.DataFrame) -> pd.DataFrame:
 
         sign_str = "-" if best_sign == -1 else ""
         recommended_status = (
-            f"include (confirmed: exact reconstruction as {sign_str}{best_trig}(month - {best_shift}))"
+            f"include (confirmed: exact reconstruction as {sign_str}{best_trig}(month - "
+            f"{best_shift}))"
             if best_allclose
-            else "keep at review (no integer month-shift of +/-sin/cos matches exactly -- likely a different transformation entirely)"
+            else (
+                "keep at review (no integer month-shift of +/-sin/cos matches exactly -- likely "
+                "a different transformation entirely)"
+            )
         )
 
         rows.append(
@@ -560,7 +572,8 @@ def build_seasonal_encoding_lookup(df: pd.DataFrame) -> pd.DataFrame:
             bad_months = subset.loc[~subset["pure_function_of_month"], "month"].tolist()
             logger.info(
                 "%s is NOT a pure function of month alone -- depends on something else "
-                "(station? year?) in month(s) %s. No calendar-only formula can match this exactly.",
+                "(station? year?) in month(s) %s. No calendar-only formula can match this "
+                "exactly.",
                 col,
                 bad_months,
             )
@@ -589,7 +602,8 @@ def diagnose_seasonal_radius_and_angle(df: pd.DataFrame) -> pd.DataFrame:
     radius_summary = tmp["seasonal_radius"].describe()
     on_unit_circle = bool(np.allclose(tmp["seasonal_radius"], 1.0, atol=1e-6))
     logger.info(
-        "seasonal_radius: mean=%.6f std=%.2e min=%.6f max=%.6f -- on unit circle (s1^2+s2^2~=1)? %s",
+        "seasonal_radius: mean=%.6f std=%.2e min=%.6f max=%.6f -- on unit circle "
+        "(s1^2+s2^2~=1)? %s",
         radius_summary["mean"],
         radius_summary["std"],
         radius_summary["min"],
@@ -606,7 +620,8 @@ def diagnose_seasonal_radius_and_angle(df: pd.DataFrame) -> pd.DataFrame:
     clean_deterministic_angle = bool((angle_by_month["nunique_angle"] == 1).all())
     logger.info(
         "Angle is a clean, unique value per month for all 12 months? %s "
-        "(if True: exact phase can be read directly from mean_angle_radians per month, no formula-guessing needed)",
+        "(if True: exact phase can be read directly from mean_angle_radians per month, no "
+        "formula-guessing needed)",
         clean_deterministic_angle,
     )
 
@@ -648,7 +663,8 @@ def run(
         logger.info("Saved: %s", year_trend_path)
 
         logger.info(
-            "--- Follow-up: climatology reconstruction grouped by (month, day) instead of day_of_year ---"
+            "--- Follow-up: climatology reconstruction grouped by (month, day) instead of "
+            "day_of_year ---"
         )
         month_day_result = test_climatology_reconstruction_month_day(df)
         month_day_path = paths.output_dir / "climatology_reconstruction_month_day_test.csv"
@@ -688,8 +704,10 @@ def run(
     logger.info("\nSEASONAL ENCODING RESULTS\n%s", seasonal_result.to_string(index=False))
     if year_trend_result is not None:
         logger.info(
-            "\nCLIMATOLOGY YEAR-TREND (evidence for expanding-window vs. leap-day-artifact hypothesis)\n"
-            "See saved CSV for full year-by-year table; check the logged correlation(year, mean_abs_diff) above."
+            "\nCLIMATOLOGY YEAR-TREND (evidence for expanding-window vs. leap-day-artifact "
+            "hypothesis)\n"
+            "See saved CSV for full year-by-year table; check the logged correlation(year, "
+            "mean_abs_diff) above."
         )
     if shift_search_result is not None:
         logger.info(

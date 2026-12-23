@@ -92,3 +92,7 @@ reports/
 artifacts/
 src/*.egg-info/
 src/**/__pycache__/
+
+# local copies and release archives
+HYDRO-FLOW-AI/
+*.zip

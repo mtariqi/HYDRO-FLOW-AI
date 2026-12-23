@@ -1,3 +1,13 @@
+# ==============================================================================
+# Project     : Autoimmune Multi-Omics AI (autoimmune-multiomics-ai)
+# File        : src/hydro_flow_ai/feature_provenance.py
+# Purpose     : Feature Provenance Audit -- Stage 4 of the HYDRO-FLOW-AI
+#               pipeline.
+# Author      : Md Tariqul Islam
+# Institution : Northeastern University | Bioinformatics Department
+# License     : MIT (see LICENSE)
+# ==============================================================================
+
 """
 Feature Provenance Audit -- Stage 4 of the HYDRO-FLOW-AI pipeline.
 

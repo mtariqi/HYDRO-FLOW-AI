@@ -1,3 +1,12 @@
+# ==============================================================================
+# Project     : Autoimmune Multi-Omics AI (autoimmune-multiomics-ai)
+# File        : src/hydro_flow_ai/reconstruct_dataset.py
+# Purpose     : Recover datetime values for NWM-ML training rows.
+# Author      : Md Tariqul Islam
+# Institution : Northeastern University | Bioinformatics Department
+# License     : MIT (see LICENSE)
+# ==============================================================================
+
 """
 Recover datetime values for NWM-ML training rows.
 

@@ -1,3 +1,14 @@
+# ==============================================================================
+# Project     : Autoimmune Multi-Omics AI (autoimmune-multiomics-ai)
+# File        : src/hydro_flow_ai/confirm_feature_provenance.py
+# Purpose     : Confirmatory provenance tests for the six computational `review`
+#               features in feature_provenance_registry.csv: min, max, mean,
+#               median, s1, s2.
+# Author      : Md Tariqul Islam
+# Institution : Northeastern University | Bioinformatics Department
+# License     : MIT (see LICENSE)
+# ==============================================================================
+
 """
 Confirmatory provenance tests for the six computational `review` features
 in feature_provenance_registry.csv: min, max, mean, median, s1, s2.

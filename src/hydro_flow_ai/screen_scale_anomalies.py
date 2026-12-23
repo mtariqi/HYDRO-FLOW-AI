@@ -1,3 +1,12 @@
+# ==============================================================================
+# Project     : Autoimmune Multi-Omics AI (autoimmune-multiomics-ai)
+# File        : src/hydro_flow_ai/screen_scale_anomalies.py
+# Purpose     : Screen stations for severe NWM-versus-observed scale anomalies.
+# Author      : Md Tariqul Islam
+# Institution : Northeastern University | Bioinformatics Department
+# License     : MIT (see LICENSE)
+# ==============================================================================
+
 """Screen stations for severe NWM-versus-observed scale anomalies.
 
 This module identifies stations where raw National Water Model (NWM)

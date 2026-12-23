@@ -1,3 +1,13 @@
+# ==============================================================================
+# Project     : Autoimmune Multi-Omics AI (autoimmune-multiomics-ai)
+# File        : src/hydro_flow_ai/evaluate_raw_nwm.py
+# Purpose     : Evaluate raw National Water Model (NWM) streamflow against
+#               observed discharge.
+# Author      : Md Tariqul Islam
+# Institution : Northeastern University | Bioinformatics Department
+# License     : MIT (see LICENSE)
+# ==============================================================================
+
 """
 Evaluate raw National Water Model (NWM) streamflow against observed discharge.
 

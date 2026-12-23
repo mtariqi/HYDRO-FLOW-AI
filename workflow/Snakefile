@@ -1,3 +1,13 @@
+# ==============================================================================
+# Project     : Autoimmune Multi-Omics AI (autoimmune-multiomics-ai)
+# File        : workflow/Snakefile
+# Purpose     : Pipeline entry point: loads the config and includes every
+#               analysis rule file.
+# Author      : Md Tariqul Islam
+# Institution : Northeastern University | Bioinformatics Department
+# License     : MIT (see LICENSE)
+# ==============================================================================
+
 """Reproducible HYDRO-FLOW-AI research workflow.
 
 Run from the repository root. The rules deliberately call the public

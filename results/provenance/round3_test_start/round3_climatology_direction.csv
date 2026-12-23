@@ -1,0 +1,5 @@
+feature_name,groups,mismatched_groups,stored_greater,stored_less,median_rel_diff_mismatched,groups_stored_not_constant
+min,10980,352,0,352,0.16456559300422668,0
+max,10980,27,27,0,0.16845625638961792,0
+mean,10980,3288,521,2767,0.013215916231274605,0
+median,10980,3107,777,2330,0.014115535654127598,0

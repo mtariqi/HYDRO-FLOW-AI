@@ -1,3 +1,12 @@
+# ==============================================================================
+# Project     : Autoimmune Multi-Omics AI (autoimmune-multiomics-ai)
+# File        : tests/test_screen_scale_anomalies.py
+# Purpose     : Regression tests for screen_scale_anomalies.py.
+# Author      : Md Tariqul Islam
+# Institution : Northeastern University | Bioinformatics Department
+# License     : MIT (see LICENSE)
+# ==============================================================================
+
 """Regression tests for screen_scale_anomalies.py.
 
 HIDDEN_BY_OUTLIER is the most important case here: it's not a syntax

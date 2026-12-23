@@ -1,3 +1,12 @@
+# ==============================================================================
+# Project     : Autoimmune Multi-Omics AI (autoimmune-multiomics-ai)
+# File        : tests/test_feature_contract.py
+# Purpose     : Tests for the fail-closed feature contract scaffold.
+# Author      : Md Tariqul Islam
+# Institution : Northeastern University | Bioinformatics Department
+# License     : MIT (see LICENSE)
+# ==============================================================================
+
 """Tests for the fail-closed feature contract scaffold.
 
 Covers:

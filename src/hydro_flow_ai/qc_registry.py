@@ -1,3 +1,12 @@
+# ==============================================================================
+# Project     : Autoimmune Multi-Omics AI (autoimmune-multiomics-ai)
+# File        : src/hydro_flow_ai/qc_registry.py
+# Purpose     : Exclusion registry and QC-summary provenance table.
+# Author      : Md Tariqul Islam
+# Institution : Northeastern University | Bioinformatics Department
+# License     : MIT (see LICENSE)
+# ==============================================================================
+
 """Exclusion registry and QC-summary provenance table.
 
 Deliberately separates two different decisions that must never be

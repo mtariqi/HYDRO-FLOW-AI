@@ -1,3 +1,12 @@
+# ==============================================================================
+# Project     : Autoimmune Multi-Omics AI (autoimmune-multiomics-ai)
+# File        : tests/test_qc_registry.py
+# Purpose     : Tests for the exclusion registry and station QC summary join.
+# Author      : Md Tariqul Islam
+# Institution : Northeastern University | Bioinformatics Department
+# License     : MIT (see LICENSE)
+# ==============================================================================
+
 """Tests for the exclusion registry and station QC summary join.
 
 The critical behavior under test: a station flagged by the scale

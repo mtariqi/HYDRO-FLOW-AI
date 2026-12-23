@@ -1,3 +1,13 @@
+# ==============================================================================
+# Project     : Autoimmune Multi-Omics AI (autoimmune-multiomics-ai)
+# File        : src/hydro_flow_ai/feature_contract.py
+# Purpose     : Fail-closed feature contract enforcement -- PREVIEW/SCAFFOLD
+#               ONLY.
+# Author      : Md Tariqul Islam
+# Institution : Northeastern University | Bioinformatics Department
+# License     : MIT (see LICENSE)
+# ==============================================================================
+
 """
 Fail-closed feature contract enforcement -- PREVIEW/SCAFFOLD ONLY.
 

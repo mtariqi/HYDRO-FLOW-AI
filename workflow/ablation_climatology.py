@@ -76,6 +76,56 @@ def detection(obs, sim, thr):
     }
 
 
+def _scores(obs, sim, q95, q99):
+    hi95, hi99 = obs >= q95, obs >= q99
+    det = detection(obs, sim, q99)
+    return {
+        "pooled_kge": kge(obs, sim),
+        "rmse_q95_cms": float(np.sqrt(((sim[hi95] - obs[hi95]) ** 2).mean())),
+        "rmse_q99_cms": float(np.sqrt(((sim[hi99] - obs[hi99]) ** 2).mean())),
+        "q99_pod": det["pod"],
+        "q99_far": det["far"],
+        "q99_csi": det["csi"],
+    }
+
+
+def bootstrap_inflation(val, draws, seed=0):
+    """Resample whole stations with replacement; return B minus C with a 95% interval.
+
+    Whole stations are resampled so that one gauge's floods cannot drive the result.
+    """
+    rng = np.random.default_rng(seed)
+    v = val.reset_index(drop=True)
+    groups = [g.index.to_numpy() for _, g in v.groupby("station_id")]
+    obs, q95, q99 = (v[c].to_numpy(float) for c in ("flow_cms", "q95", "q99"))
+    leaky = v["B_leaky_climatology"].to_numpy(float)
+    safe = v["C_train_only_climatology"].to_numpy(float)
+    rows = []
+    for _ in range(draws):
+        pick = rng.integers(0, len(groups), len(groups))
+        idx = np.concatenate([groups[i] for i in pick])
+        b = _scores(obs[idx], leaky[idx], q95[idx], q99[idx])
+        c = _scores(obs[idx], safe[idx], q95[idx], q99[idx])
+        rows.append({k: b[k] - c[k] for k in b})
+    d = pd.DataFrame(rows)
+    point_b = _scores(obs, leaky, q95, q99)
+    point_c = _scores(obs, safe, q95, q99)
+    out = []
+    for k in d.columns:
+        # "leaky better" = higher skill, or lower error / false-alarm ratio
+        better = d[k] < 0 if k.startswith("rmse") or k == "q99_far" else d[k] > 0
+        out.append(
+            {
+                "metric": k,
+                "B_minus_C": point_b[k] - point_c[k],
+                "ci95_low": float(np.nanpercentile(d[k], 2.5)),
+                "ci95_high": float(np.nanpercentile(d[k], 97.5)),
+                "share_draws_leaky_better": float(better[d[k].notna()].mean()),
+            }
+        )
+    return pd.DataFrame(out)
+
+
 def main():
     p = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -84,6 +134,12 @@ def main():
         p.add_argument(name, type=Path)
     p.add_argument(
         "--weight", type=float, default=3.0, help="High-flow sample weight (benchmark: 3 or 10)"
+    )
+    p.add_argument(
+        "--bootstrap",
+        type=int,
+        default=0,
+        help="Station-block bootstrap draws for B minus C confidence intervals (e.g. 2000)",
     )
     p.add_argument(
         "--expect-sizes", default="164530,38151", help="train,validation rows; 'none' to skip"
@@ -192,6 +248,12 @@ def main():
     )
 
     a.out.mkdir(parents=True, exist_ok=True)
+    val[["station_id", "datetime", "flow_cms", "q95", "q99", *models]].to_parquet(
+        a.out / "validation_predictions.parquet", index=False
+    )
+    if a.bootstrap:
+        boot = bootstrap_inflation(val, a.bootstrap)
+        boot.to_csv(a.out / "leakage_inflation_bootstrap.csv", index=False)
     pooled.to_csv(a.out / "pooled_metrics.csv", index=False)
     stations.to_csv(a.out / "station_metrics.csv", index=False)
     inflation.to_csv(a.out / "leakage_inflation.csv")
@@ -204,6 +266,9 @@ def main():
         "positive skill / negative error = inflated"
     )
     print(inflation.round(4).to_string())
+    if a.bootstrap:
+        print(f"\nSTATION-BLOCK BOOTSTRAP OF B MINUS C ({a.bootstrap} draws, stations resampled)")
+        print(boot.round(4).to_string(index=False))
     print(f"\nSaved to {a.out}")
 
 

@@ -90,9 +90,12 @@ The platform separates four concerns:
 |---|---|---|
 | Synthetic hydrological generator | Implemented | Runs without external credentials |
 | Residual ML correction | Implemented | Histogram gradient boosting around NWM-like flow |
-| Chronological splitting | Implemented | 70% training, 15% validation, 15% test |
+| Chronological splitting | Implemented | Synthetic demo: 70% train, 15% validation, 15% test; retrospective benchmark: fixed chronological date cutoffs |
 | Station and event metrics | Implemented | KGE, NSE, RMSE, MAE, bias, CSI and detection metrics |
 | Snakemake workflow | Implemented | Local and Slurm profiles |
+| Real-data USGS/NWM benchmark | Completed — retrospective | Compared raw NWM with residual correction on 41,955 held-out station-days across 25 eligible gauges; not evidence of operational forecast skill |
+| High-flow validation workflow | Implemented — merged | Standalone [Snakemake workflow](workflow/HighFlowValidation.smk) compares raw NWM, 3×, and 10× weighting on validation data and reports gauge-level and peak errors |
+| Daily Q99+ detection report | Verified locally — not yet merged | Counts hits, misses, and false alarms and reports POD, FAR, and CSI across all validation days using training-derived gauge thresholds |
 | Evidence graph | Implemented | Deterministic offline retrieval baseline |
 | Station-constrained diagnosis | Implemented | Prevents cross-station evidence contamination |
 | FastAPI service | Implemented | Prediction, health and diagnostic endpoints |
@@ -100,7 +103,7 @@ The platform separates four concerns:
 | GitHub Actions | Implemented | Linting, tests and smoke workflow |
 | Apache NiFi | Integration-ready | Intended for continuous ingestion and provenance |
 | Airflow | Integration-ready | Outer scheduling of batch retraining |
-| Real USGS/NWM pilot | Planned | Requires issue-time-aligned source data |
+| Operational USGS/NWM forecast pilot | Planned | Requires verified forecast issue times, lead times, and predictor availability |
 | Multi-horizon forecasting | Planned | 15 minutes to 24 hours |
 | Quantile uncertainty | Planned | P05/P50/P95 and calibration |
 | River-network GNN | Planned | Travel-time-aware upstream/downstream learning |

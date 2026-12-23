@@ -45,9 +45,7 @@ STATS = ("min", "max", "mean", "median")
 
 def seasonal_angles(df: pd.DataFrame) -> pd.DataFrame:
     month = pd.to_datetime(df["datetime"]).dt.month
-    by_month = (
-        df.assign(month=month).groupby("month")[["s1", "s2"]].first().reset_index()
-    )
+    by_month = df.assign(month=month).groupby("month")[["s1", "s2"]].first().reset_index()
     # Two conventions: angle with s1 = sin, s2 = cos, and the reverse
     by_month["deg_s1sin"] = np.degrees(np.arctan2(by_month["s1"], by_month["s2"])) % 360
     by_month["deg_s2sin"] = np.degrees(np.arctan2(by_month["s2"], by_month["s1"])) % 360
@@ -121,8 +119,9 @@ def direction_test(groups: pd.DataFrame) -> pd.DataFrame:
                 "stored_greater": int((d[mism] > 0).sum()),
                 "stored_less": int((d[mism] < 0).sum()),
                 "median_rel_diff_mismatched": float(
-                    (d[mism].abs() / groups.loc[mism, f"{stat}_calc"].abs().clip(lower=1e-9))
-                    .median()
+                    (
+                        d[mism].abs() / groups.loc[mism, f"{stat}_calc"].abs().clip(lower=1e-9)
+                    ).median()
                 )
                 if mism.any()
                 else 0.0,
@@ -166,11 +165,15 @@ def future_information_test(df: pd.DataFrame, test_start: pd.Timestamp) -> pd.Da
 
 
 def main() -> None:
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     env = os.environ.get("NWM_DATA_ROOT")
     p.add_argument("--data-root", type=Path, default=Path(env) if env else None)
     p.add_argument("--input-path", type=Path, default=None)
-    p.add_argument("--test-start", required=True, help="First date of the held-out period, YYYY-MM-DD")
+    p.add_argument(
+        "--test-start", required=True, help="First date of the held-out period, YYYY-MM-DD"
+    )
     p.add_argument("--output-dir", type=Path, default=Path("results/provenance"))
     a = p.parse_args()
 
@@ -184,8 +187,10 @@ def main() -> None:
     print("\n=== A1. s1/s2 angle per month (degrees) and step between months ===")
     ang = seasonal_angles(df)
     print(ang.round(3).to_string(index=False))
-    print("Uniform month encoding => every step exactly 30.000. "
-          "Steps varying ~27.6 to ~30.6 => day-of-year-based encoding.")
+    print(
+        "Uniform month encoding => every step exactly 30.000. "
+        "Steps varying ~27.6 to ~30.6 => day-of-year-based encoding."
+    )
 
     print("\n=== A2. Best day-based candidates ===")
     cand = seasonal_candidates(df)
@@ -195,14 +200,18 @@ def main() -> None:
     groups = climatology_groups(df)
     direction = direction_test(groups)
     print(direction.to_string(index=False))
-    print("All mismatches stored_greater for max and stored_less for min => "
-          "computed over a superset of these rows.")
+    print(
+        "All mismatches stored_greater for max and stored_less for min => "
+        "computed over a superset of these rows."
+    )
 
     print(f"\n=== B2. Future information (test period starts {a.test_start}) ===")
     future = future_information_test(df, pd.Timestamp(a.test_start))
     print(future.round(4).to_string(index=False))
-    print("share_carrying_test_information near 1 => the feature contains held-out "
-          "observations: LEAKAGE for the primary experiment, regardless of exact formula.")
+    print(
+        "share_carrying_test_information near 1 => the feature contains held-out "
+        "observations: LEAKAGE for the primary experiment, regardless of exact formula."
+    )
 
     ang.to_csv(a.output_dir / "round3_seasonal_angles.csv", index=False)
     cand.to_csv(a.output_dir / "round3_seasonal_daybased_candidates.csv", index=False)

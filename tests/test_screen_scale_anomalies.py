@@ -1,10 +1,9 @@
 # ==============================================================================
-# Project     : Autoimmune Multi-Omics AI (autoimmune-multiomics-ai)
+# Project     : HYDRO-FLOW-AI
 # File        : tests/test_screen_scale_anomalies.py
-# Purpose     : Regression tests for screen_scale_anomalies.py.
-# Author      : Md Tariqul Islam
-# Institution : Northeastern University | Bioinformatics Department
-# License     : MIT (see LICENSE)
+# Author      : Md Tariqul Islam | Northeastern University
+# Affiliation : SCIRED | Ada Forsyth Institute | University of Western Florida |
+#               University of Arkansas for Medical Sciences
 # ==============================================================================
 
 """Regression tests for screen_scale_anomalies.py.

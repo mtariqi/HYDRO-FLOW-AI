@@ -1,12 +1,9 @@
 # ==============================================================================
-# Project     : Autoimmune Multi-Omics AI (autoimmune-multiomics-ai)
+# Project     : HYDRO-FLOW-AI
 # File        : src/hydro_flow_ai/confirm_feature_provenance.py
-# Purpose     : Confirmatory provenance tests for the six computational `review`
-#               features in feature_provenance_registry.csv: min, max, mean,
-#               median, s1, s2.
-# Author      : Md Tariqul Islam
-# Institution : Northeastern University | Bioinformatics Department
-# License     : MIT (see LICENSE)
+# Author      : Md Tariqul Islam | Northeastern University
+# Affiliation : SCIRED | Ada Forsyth Institute | University of Western Florida |
+#               University of Arkansas for Medical Sciences
 # ==============================================================================
 
 """

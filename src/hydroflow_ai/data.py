@@ -41,7 +41,7 @@ def make_synthetic_dataset(
         regulated = int(idx % 4 == 0)
         basin_area = float(120 + 45 * idx + rng.uniform(0, 30))
         slope = float(max(0.001, 0.08 - idx * 0.004))
-        day = timestamps.dayofyear.to_numpy()
+        day = timestamps.day_of_year.to_numpy()
         temperature = 8 + 14 * np.sin(2 * np.pi * (day - 90) / 365) + rng.normal(0, 3, periods)
         storm = rng.gamma(1.2, 2.0, periods) * (rng.random(periods) < 0.10)
         precipitation = np.convolve(storm, np.array([0.55, 0.30, 0.15]), mode="same")

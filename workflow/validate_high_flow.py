@@ -1,3 +1,11 @@
+# ==============================================================================
+# Project     : HYDRO-FLOW-AI
+# File        : workflow/validate_high_flow.py
+# Author      : Md Tariqul Islam | Northeastern University
+# Affiliation : SCIRED | Ada Forsyth Institute | University of Western Florida |
+#               University of Arkansas for Medical Sciences
+# ==============================================================================
+
 """Retrospective validation; the held-out period is never scored."""
 
 import argparse

@@ -1,0 +1,5 @@
+feature_name,n_compared,allclose,max_abs_diff,mean_abs_diff,exact_fraction,recommended_status
+min,296161,False,4.02187442779541,0.009147549901140398,0.9708334318158028,keep at review (reconstruction does not match -- hypothesis not confirmed by this test)
+max,296161,False,2.715465545654297,0.0014112007659771763,0.9978423897812339,keep at review (reconstruction does not match -- hypothesis not confirmed by this test)
+mean,296161,False,2.3098297119140625,0.016807565651597533,0.7174779933887311,keep at review (reconstruction does not match -- hypothesis not confirmed by this test)
+median,296161,False,2.813446044921875,0.018935341707286998,0.7318924503901594,keep at review (reconstruction does not match -- hypothesis not confirmed by this test)

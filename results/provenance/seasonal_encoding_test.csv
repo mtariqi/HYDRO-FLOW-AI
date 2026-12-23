@@ -1,0 +1,3 @@
+feature_name,best_candidate,best_correlation,best_candidate_allclose,best_candidate_max_abs_diff,recommended_status
+s1,sin_month_minus1,0.8855420804286871,False,0.49999999999999994,keep at review (no candidate encoding matches closely)
+s2,cos_month_minus1,0.8707295476252269,False,0.5150380749999999,keep at review (no candidate encoding matches closely)

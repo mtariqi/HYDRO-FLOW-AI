@@ -31,8 +31,11 @@ def main():
         "total_area",
         "NWM_flow",
     }
-    if len(features) != 10 or set(features) != allowed:
-        raise ValueError("Feature approvals differ from the benchmark allowlist.")
+    # The benchmark's feature set is frozen for reproducibility; newly approved
+    # features (e.g. s1/s2) do not enter it, but every frozen feature must stay approved.
+    if not allowed <= set(features):
+        raise ValueError("A benchmark feature is no longer approved in the registry.")
+    features = sorted(allowed)
     eligible = qc.loc[
         qc.model_eligible.str.lower().eq("true")
         & qc.registry_status.eq("include")

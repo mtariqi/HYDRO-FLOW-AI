@@ -1,0 +1,3 @@
+feature_name,best_shift,best_trig_function,best_correlation,best_allclose,best_max_abs_diff,recommended_status
+s1,11,cos,-0.9994511906998403,False,2.0,keep at review (no integer month-shift of +/-sin/cos matches exactly -- likely a different transformation entirely)
+s2,5,sin,-0.9994701073556893,False,2.0,keep at review (no integer month-shift of +/-sin/cos matches exactly -- likely a different transformation entirely)

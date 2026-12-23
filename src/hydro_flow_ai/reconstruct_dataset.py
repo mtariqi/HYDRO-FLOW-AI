@@ -360,8 +360,12 @@ def reconstruct_dates(
         One row per original training row that matched zero times or
         more than once, with a `status` column explaining why.
     """
-    require_columns(train, ["_row_id", "NWIS_site_id", "DOY", *MATCH_COLUMNS], "Training dataframe")
-    require_columns(source, ["NWIS_site_id", "datetime", "DOY", *MATCH_COLUMNS], "Source dataframe")
+    require_columns(
+        train, ["_row_id", "NWIS_site_id", "DOY", *MATCH_COLUMNS], "Training dataframe"
+    )
+    require_columns(
+        source, ["NWIS_site_id", "datetime", "DOY", *MATCH_COLUMNS], "Source dataframe"
+    )
 
     source_groups = {
         key: group for key, group in source.groupby(["NWIS_site_id", "DOY"], sort=False)
@@ -560,15 +564,21 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         ),
     )
     parser.add_argument(
-        "--train-path", type=Path, default=None,
+        "--train-path",
+        type=Path,
+        default=None,
         help="Overrides --data-root for the training CSV.",
     )
     parser.add_argument(
-        "--climate-path", type=Path, default=None,
+        "--climate-path",
+        type=Path,
+        default=None,
         help="Overrides --data-root for Climate.csv.",
     )
     parser.add_argument(
-        "--flow-path", type=Path, default=None,
+        "--flow-path",
+        type=Path,
+        default=None,
         help="Overrides --data-root for flow.pkl.",
     )
     parser.add_argument("--output-path", type=Path, default=default_output)
@@ -604,7 +614,9 @@ def main() -> None:
 
     paths = Paths(
         train=resolve_input_path(args.train_path, args.data_root, TRAIN_RELATIVE, "train-path"),
-        climate=resolve_input_path(args.climate_path, args.data_root, CLIMATE_RELATIVE, "climate-path"),
+        climate=resolve_input_path(
+            args.climate_path, args.data_root, CLIMATE_RELATIVE, "climate-path"
+        ),
         flow=resolve_input_path(args.flow_path, args.data_root, FLOW_RELATIVE, "flow-path"),
         output=args.output_path,
         diagnostics=args.diagnostics_path,

@@ -11,7 +11,6 @@ from collections.abc import Iterable
 
 import pandas as pd
 
-
 VALID_STATUSES = frozenset({"include", "review", "exclude", "target"})
 REQUIRED_REGISTRY_COLUMNS = frozenset({"feature_name", "status"})
 
@@ -28,22 +27,28 @@ def enforce_feature_contract(
     missing_registry_columns = REQUIRED_REGISTRY_COLUMNS - set(registry.columns)
     if missing_registry_columns:
         raise FeatureContractError(
-            f"Invalid provenance registry: missing required column(s): {sorted(missing_registry_columns)}."
+            "Invalid provenance registry: missing required column(s): "
+            f"{sorted(missing_registry_columns)}."
         )
 
     if registry["feature_name"].isna().any():
-        raise FeatureContractError("Invalid provenance registry: feature_name contains missing values.")
+        raise FeatureContractError(
+            "Invalid provenance registry: feature_name contains missing values."
+        )
 
     if registry["status"].isna().any():
         raise FeatureContractError("Invalid provenance registry: status contains missing values.")
 
     duplicate_features = (
         registry.loc[registry["feature_name"].duplicated(keep=False), "feature_name"]
-        .astype(str).unique().tolist()
+        .astype(str)
+        .unique()
+        .tolist()
     )
     if duplicate_features:
         raise FeatureContractError(
-            f"Invalid provenance registry: duplicate feature_name entries found: {sorted(duplicate_features)}."
+            "Invalid provenance registry: duplicate feature_name entries found: "
+            f"{sorted(duplicate_features)}."
         )
 
     invalid_statuses = set(registry["status"]) - VALID_STATUSES
@@ -63,10 +68,14 @@ def enforce_feature_contract(
         if unregistered:
             problems.append(f"unregistered dataset columns={sorted(unregistered)}")
         if stale_registry_entries:
-            problems.append(f"registry features absent from dataset={sorted(stale_registry_entries)}")
+            problems.append(
+                f"registry features absent from dataset={sorted(stale_registry_entries)}"
+            )
         raise FeatureContractError(
-            "Feature-provenance schema drift detected: " + "; ".join(problems)
-            + ". The dataset and registry must have exact column coverage before feature engineering proceeds."
+            "Feature-provenance schema drift detected: "
+            + "; ".join(problems)
+            + ". The dataset and registry must have exact column coverage "
+            "before feature engineering proceeds."
         )
 
     status_by_feature = registry.set_index("feature_name")["status"].to_dict()
@@ -79,7 +88,9 @@ def enforce_feature_contract(
         counts = Counter(requested)
         duplicates = sorted([f for f, c in counts.items() if c > 1])
         if duplicates:
-            raise FeatureContractError(f"Requested feature list contains duplicate feature(s): {duplicates}.")
+            raise FeatureContractError(
+                f"Requested feature list contains duplicate feature(s): {duplicates}."
+            )
 
         not_approved = [f for f in requested if f not in approved]
         if not_approved:

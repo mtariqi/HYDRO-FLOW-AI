@@ -13,6 +13,7 @@ Covers:
 - missing/null registry statuses
 - missing/null registry feature names
 """
+
 import pandas as pd
 import pytest
 
@@ -20,20 +21,26 @@ from hydro_flow_ai.feature_contract import FeatureContractError, enforce_feature
 
 
 def make_registry():
-    return pd.DataFrame({
-        "feature_name": ["NWM_flow", "temperature", "station_id", "flow_cms"],
-        "status": ["include", "review", "exclude", "target"],
-    })
+    return pd.DataFrame(
+        {
+            "feature_name": ["NWM_flow", "temperature", "station_id", "flow_cms"],
+            "status": ["include", "review", "exclude", "target"],
+        }
+    )
 
 
 def test_returns_only_approved_features():
-    result = enforce_feature_contract({"NWM_flow", "temperature", "station_id", "flow_cms"}, make_registry())
+    result = enforce_feature_contract(
+        {"NWM_flow", "temperature", "station_id", "flow_cms"}, make_registry()
+    )
     assert result == ["NWM_flow"]
 
 
 def test_explicit_approved_request_passes():
     result = enforce_feature_contract(
-        {"NWM_flow", "temperature", "station_id", "flow_cms"}, make_registry(), requested_features=["NWM_flow"]
+        {"NWM_flow", "temperature", "station_id", "flow_cms"},
+        make_registry(),
+        requested_features=["NWM_flow"],
     )
     assert result == ["NWM_flow"]
 
@@ -42,14 +49,17 @@ def test_explicit_approved_request_passes():
 def test_non_include_feature_request_fails(feature):
     with pytest.raises(FeatureContractError):
         enforce_feature_contract(
-            {"NWM_flow", "temperature", "station_id", "flow_cms"}, make_registry(), requested_features=[feature]
+            {"NWM_flow", "temperature", "station_id", "flow_cms"},
+            make_registry(),
+            requested_features=[feature],
         )
 
 
 def test_unregistered_dataset_column_fails():
     with pytest.raises(FeatureContractError, match="unregistered dataset columns"):
         enforce_feature_contract(
-            {"NWM_flow", "temperature", "station_id", "flow_cms", "mystery_feature"}, make_registry()
+            {"NWM_flow", "temperature", "station_id", "flow_cms", "mystery_feature"},
+            make_registry(),
         )
 
 

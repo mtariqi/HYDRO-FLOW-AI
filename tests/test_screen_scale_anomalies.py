@@ -5,6 +5,7 @@ check, it demonstrates the actual reason the central-quantile overlap
 diagnostic exists (a naive full min/max overlap check is fooled by a
 single outlier in each series; the central-range check is not).
 """
+
 import numpy as np
 import pandas as pd
 import pytest

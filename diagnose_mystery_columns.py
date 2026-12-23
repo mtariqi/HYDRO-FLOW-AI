@@ -12,6 +12,7 @@ Two independent checks:
 Run from your project root:
     python diagnose_mystery_columns.py
 """
+
 import pandas as pd
 import pyarrow.parquet as pq
 
@@ -62,9 +63,11 @@ print(" from the target itself using the full record.)")
 for col in MYSTERY_COLS:
     n_unique_per_station = df.groupby("station_id")[col].nunique()
     all_constant = (n_unique_per_station <= 1).all()
-    print(f"  {col}: constant within every station? {all_constant} "
-          f"(unique values per station: min={n_unique_per_station.min()}, "
-          f"max={n_unique_per_station.max()})")
+    print(
+        f"  {col}: constant within every station? {all_constant} "
+        f"(unique values per station: min={n_unique_per_station.min()}, "
+        f"max={n_unique_per_station.max()})"
+    )
 
 print("\n-- Do min <= median <= mean <= max hold row-wise? --")
 print("(Checks whether these four form a coherent summary of ONE thing)")

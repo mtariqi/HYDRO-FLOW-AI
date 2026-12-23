@@ -52,13 +52,17 @@ class LocalEvidenceGraph:
         return [{"score": score, **asdict(record)} for score, record in scored[:limit]]
 
     def save(self, path: str | Path) -> None:
-        payload = [{**asdict(record), "entities": list(record.entities)} for record in self.records]
+        payload = [
+            {**asdict(record), "entities": list(record.entities)} for record in self.records
+        ]
         Path(path).write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
     @classmethod
     def load(cls, path: str | Path) -> "LocalEvidenceGraph":
         payload = json.loads(Path(path).read_text(encoding="utf-8"))
-        return cls(Evidence(**{**row, "entities": tuple(row.get("entities", []))}) for row in payload)
+        return cls(
+            Evidence(**{**row, "entities": tuple(row.get("entities", []))}) for row in payload
+        )
 
 
 def build_evaluation_evidence(evaluation_path: str | Path) -> LocalEvidenceGraph:
@@ -82,4 +86,3 @@ def build_evaluation_evidence(evaluation_path: str | Path) -> LocalEvidenceGraph
             )
         )
     return graph
-

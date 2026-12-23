@@ -12,7 +12,6 @@ from .evaluate import evaluate_model
 from .knowledge import build_evaluation_evidence
 from .train import train_model
 
-
 app = typer.Typer(help="Physics-guided streamflow correction and graph-RAG diagnostics")
 
 
@@ -69,4 +68,3 @@ def serve(artifacts: Path = Path("artifacts"), host: str = "0.0.0.0", port: int 
 
 if __name__ == "__main__":
     app()
-

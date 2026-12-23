@@ -16,11 +16,7 @@ def main() -> None:
 
     df = pd.read_parquet(args.input_path)
 
-    g = (
-        df[df["station_id"].astype(str) == args.station_id]
-        .copy()
-        .sort_values("datetime")
-    )
+    g = df[df["station_id"].astype(str) == args.station_id].copy().sort_values("datetime")
 
     if g.empty:
         raise SystemExit(f"No rows found for station {args.station_id}")
@@ -41,7 +37,7 @@ def main() -> None:
     print("\nFLOW SUMMARY")
     print(
         g[["flow_cms", "NWM_flow", "error", "abs_error"]]
-        .describe(percentiles=[.5, .9, .95, .99, .999])
+        .describe(percentiles=[0.5, 0.9, 0.95, 0.99, 0.999])
         .to_string()
     )
 
@@ -58,17 +54,14 @@ def main() -> None:
         "swe",
     ]
 
-    print(
-        g.nlargest(args.top_n, "abs_error")[cols]
-        .to_string(index=False)
-    )
+    print(g.nlargest(args.top_n, "abs_error")[cols].to_string(index=False))
 
     print("\nNWM/OBS RATIO SUMMARY")
     print(
         g["ratio_nwm_obs"]
         .replace([np.inf, -np.inf], np.nan)
         .dropna()
-        .describe(percentiles=[.5, .9, .95, .99])
+        .describe(percentiles=[0.5, 0.9, 0.95, 0.99])
         .to_string()
     )
 

@@ -4,7 +4,6 @@ import numpy as np
 
 from .schemas import MetricBundle
 
-
 EPS = 1e-9
 
 
@@ -27,9 +26,7 @@ def hydrologic_metrics(observed, predicted) -> MetricBundle:
     variability_ratio = pred_std / max(obs_std, EPS)
     bias_ratio = pred_mean / max(abs(obs_mean), EPS)
     kge = 1.0 - np.sqrt(
-        (correlation - 1.0) ** 2
-        + (variability_ratio - 1.0) ** 2
-        + (bias_ratio - 1.0) ** 2
+        (correlation - 1.0) ** 2 + (variability_ratio - 1.0) ** 2 + (bias_ratio - 1.0) ** 2
     )
     residual = pred - obs
     denominator = float(np.sum((obs - obs_mean) ** 2))
@@ -67,4 +64,3 @@ def event_metrics(observed, predicted, threshold: float) -> dict[str, float]:
         "probability_of_detection": detection,
         "false_alarm_ratio": false_alarm_ratio,
     }
-

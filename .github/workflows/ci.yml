@@ -12,6 +12,7 @@ jobs:
           python-version: "3.12"
       - run: pip install -e ".[dev,api]"
       - run: ruff check .
+      - run: ruff format --check .
       - run: pytest -q
       - run: hydroflow smoke --workdir smoke_ci
 

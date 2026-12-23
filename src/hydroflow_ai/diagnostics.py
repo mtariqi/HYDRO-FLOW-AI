@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from pathlib import Path
 from dataclasses import asdict
+from pathlib import Path
 
 from .knowledge import LocalEvidenceGraph
 
@@ -32,4 +32,3 @@ def diagnose_station(artifacts_dir: str | Path, station_id: str) -> str:
         ]
     )
     return "\n".join(lines)
-

@@ -1,0 +1,5 @@
+risk,indicator,before_3x,after_policy_k10,mitigation
+Missed extreme-flow days,test misses (Q99 station-days),254.0,254.0,3x @ 1xQ99
+Excessive false alarms,test false alarms,247.0,247.0,3x @ 1xQ99
+Detection rate,test POD,0.233,0.233,3x @ 1xQ99
+Decision loss at k = 10,F + 10 M,2787.0,2787.0,3x @ 1xQ99

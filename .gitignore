@@ -96,3 +96,7 @@ src/**/__pycache__/
 # local copies and release archives
 HYDRO-FLOW-AI/
 *.zip
+
+# model predictions contain collaborator data; keep local
+results/**/*predictions*.csv
+results/**/*predictions*.parquet

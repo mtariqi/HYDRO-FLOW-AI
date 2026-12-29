@@ -32,11 +32,16 @@
 - [Overview](#overview)
 - [Research question](#research-question)
 - [Quick start](#quick-start)
+- [Study workflow](#study-workflow)
 - [Capability status](#capability-status)
 - [Architecture](#architecture)
 - [Snakemake v0.3.1 workflow](#snakemake-v031-workflow)
 - [Current model](#current-model)
 - [Evaluation](#evaluation)
+- [Leakage audit and Monte Carlo evaluation](#leakage-audit-and-monte-carlo-evaluation)
+- [Held-out evaluation and robustness](#held-out-evaluation-and-robustness)
+- [Risk analysis and decision policy](#risk-analysis-and-decision-policy)
+- [Reproducing the Paper 1 analyses](#reproducing-the-paper-1-analyses)
 - [Graph-RAG diagnostics](#graph-rag-diagnostics)
 - [Apache NiFi integration](#apache-nifi-integration)
 - [Docker](#docker)
@@ -73,8 +78,10 @@ The platform separates four concerns:
    layer and FastAPI endpoints for station diagnostics.
 
 > **Research status:** v0.3.1 validates the software workflow with synthetic
-> data. It does not yet demonstrate improvement on operational NWM forecasts
-> and must not be used as an official flood-warning system.
+> data. Retrospective real-data analyses for Paper 1 (leakage audit, Monte Carlo
+> evaluation, held-out benchmark, robustness and risk analysis) are complete and
+> summarized below. None of these results demonstrates operational forecast
+> skill, and the software must not be used as an official flood-warning system.
 
 ## Research question
 
@@ -83,6 +90,22 @@ The platform separates four concerns:
 > interpretability, event-detection performance, and reproducibility?
 
 <img width="1683" height="721" alt="image" src="https://github.com/user-attachments/assets/94779090-a924-4b99-890b-b1f55f5771db" />
+
+## Study workflow
+
+<p align="center">
+  <img src="docs/assets/paper1_workflow.png" alt="Four-layer study workflow: provenance audit, Monte Carlo evaluation, model evaluation and uncertainty, and risk analysis with decision-tree matrix and mitigation matrix" width="85%">
+</p>
+
+The Paper 1 workflow has four layers. **(1)** A provenance audit registers and
+adjudicates all 25 dataset columns. **(2)** Climatology columns are excluded on the
+observed evidence, and a Monte Carlo study checks when the future-information test
+detects or misses leakage. **(3)** A validation ablation measures the leak, a single held-out
+evaluation scores frozen models, and space-time block resampling tests the
+robustness of every difference. **(4)** A cost-sensitive alert policy is learned
+on validation predictions, applied once to the test period, and summarized as a
+decision-tree matrix and a mitigation matrix. Validation predictions train every
+choice; held-out test predictions are used only for single, final evaluations.
 
 ## Capability status
 
@@ -95,7 +118,12 @@ The platform separates four concerns:
 | Snakemake workflow | Implemented | Local and Slurm profiles |
 | Real-data USGS/NWM benchmark | Completed — validation and held-out test | Validation: 38,151 station-days (2011-07-11 to 2016-02-19). Held-out test: 41,955 station-days from 2016-02-20, scored once with frozen models by `workflow/heldout_test.py`. Not evidence of operational forecast skill |
 | High-flow validation workflow | Implemented — merged | Standalone [Snakemake workflow](workflow/HighFlowValidation.smk) compares raw NWM, 3×, and 10× weighting on validation data and reports gauge-level and peak errors |
-| Daily Q99+ detection report | Verified locally — not yet merged | Counts hits, misses, and false alarms and reports POD, FAR, and CSI across all validation days using training-derived gauge thresholds |
+| Daily Q99+ detection report | Completed | Hits, misses, false alarms, POD, FAR and CSI on validation and held-out data, using training-derived gauge thresholds (`results/heldout_test/detection.csv`) |
+| Feature-provenance audit | Completed — 21 of 25 columns adjudicated | Registry, screens, reconstruction, direction and future-information tests; four leaky climatology columns excluded; four columns await the data provider |
+| Monte Carlo sensitivity check of the leakage test | Completed | 5 truths × 48 scenarios × 200 replicates, maxima and minima (`workflow/montecarlo_future_info.py`) |
+| Extended held-out metrics | Completed — post hoc | Six flow regimes, PBIAS, NSE, MAE, r, KGE components, station-level results, gauge bootstrap (`workflow/heldout_metrics.py`) |
+| Space-time block bootstrap | Completed | Gauges, 30/90-day calendar blocks, and both (`workflow/heldout_block_bootstrap.py`) |
+| Cost-sensitive risk analysis | Completed — retrospective | Alert policy learned on validation, evaluated once on test, with decision-tree and mitigation matrices (`workflow/risk_decision.py`) |
 | Evidence graph | Implemented | Deterministic offline retrieval baseline |
 | Station-constrained diagnosis | Implemented | Prevents cross-station evidence contamination |
 | FastAPI service | Implemented | Prediction, health and diagnostic endpoints |
@@ -116,17 +144,21 @@ flowchart TD
         A["USGS, NWM, climate, SWE, reservoirs,<br/>and basin attributes"]
         B["Reconstruction-validation cohort<br/><b>5,740 / 5,740 rows · complete</b>"]
         C["Multi-station baseline and QC<br/><b>296,161 station-days · 30 stations · complete</b>"]
-        D["Feature-provenance audit<br/><b>next</b>"]
+        D["Feature-provenance audit<br/><b>21 / 25 columns · complete</b>"]
+        M["Monte Carlo evaluation of the leakage test<br/><b>48,000 replicates · complete</b>"]
         E["Temporal features and<br/>leakage-safe split"]
         A --> B --> C --> D --> E
+        M -. "validates" .-> D
     end
 
     subgraph SCIENCE["Model development and evaluation"]
         F["Residual correction<br/>Q corrected = Q NWM + predicted residual"]
         G["Extreme-aware evaluation<br/>KGE · NSE · RMSE · Q95/Q99 · POD · FAR · CSI"]
+        BT["Held-out test and space-time bootstrap<br/><b>complete</b>"]
+        RK["Risk analysis: validation-learned alert policy<br/><b>complete</b>"]
         H["Uncertainty quantification<br/><b>planned</b>"]
         I["Advanced AI<br/>LSTM/Transformer · river-network GNN<br/><b>longer-term roadmap</b>"]
-        F --> G --> H --> I
+        F --> G --> BT --> RK --> H --> I
     end
 
     subgraph PLATFORM["Reproducibility and deployment"]
@@ -154,8 +186,7 @@ flowchart TD
     classDef planned fill:#3c3744,stroke:#7a7788,color:#fff;
     classDef integration fill:#fff3cd,stroke:#d97706,color:#111827;
 
-    class B,C complete;
-    class D next;
+    class B,C,D,M,BT,RK complete;
     class E,F,G,S,K,C1 active;
     class H,I planned;
     class N,AF integration;
@@ -341,6 +372,145 @@ One validated v0.3.1 run produced:
 These values validate pipeline behavior only. Synthetic relationships are more
 regular than operational hydrology and cannot establish real-world skill.
 
+## Leakage audit and Monte Carlo evaluation
+
+Four derived columns (station × day-of-year `min`, `max`, `mean`, `median`) were
+found to be a climatology computed over more observations than the dataset holds.
+Among groups with a new post-training record, the stored maximum matched that
+later observation in **99.8%** of cases and the stored minimum in **98.0%**. This
+is direct evidence of leakage for `min` and `max`; `mean` and `median` share the
+construction but their reference period could not be verified, so they were
+withheld as a precaution. In a validation
+ablation, the leaky columns left pooled KGE statistically unchanged (difference
+−0.006, 95% gauge-bootstrap interval −0.015 to 0.007) but raised daily Q99 CSI from
+0.057 to 0.163. All four columns are excluded from every model.
+
+The exclusion rests on these observed matches. Separately, a Monte Carlo
+sensitivity check evaluated when the future-information test detects or misses
+leakage, using simulated gauge networks with known truth (5 truths × 48 scenarios
+× 200 replicates). Flag rates for **stored maxima**:
+
+| Construction of the stored maximum | Strict rule (S_T ≥ 0.5) | Sensitive rule (≥ 5 matches, S_T ≥ 0.02) |
+|---|---:|---:|
+| Leaky, whole record | 1.000 | 1.000 |
+| Leaky, one year past the boundary | 0.034 | 0.999 |
+| Leaky, 7-day averaged | 0.000 | 0.033 |
+| Safe, training rows only | 0.000 | 0.000 |
+| Safe, earlier reference window | 0.000 | 0.000 |
+
+<p align="center">
+  <img src="docs/assets/montecarlo_detection_heatmap.png" alt="Monte Carlo flag rates by truth, decision rule, post-boundary length and network size" width="85%">
+</p>
+
+For maxima, the test detects exact-value leakage reliably, including leakage
+confined to a single year, and flagged none of the 19,200 safe simulations. For
+minima, the sensitive rule flagged 45 safe simulations, all at the coarsest
+reporting precision (0.1 m³ s⁻¹), where rounding creates coincidental ties. The
+test cannot detect leakage hidden by averaging, so a negative result does not
+establish safety.
+
+## Held-out evaluation and robustness
+
+The test period (41,955 station-days from 2016-02-20, 25 gauges) was scored once
+with frozen models. Additional metrics were computed afterwards on the same frozen
+predictions.
+
+| Measure (3× residual model vs raw NWM) | Result |
+|---|---|
+| All-day RMSE | 14.37 → 7.68 m³ s⁻¹ (−46.6%) |
+| All-day KGE | 0.45 → 0.85; higher at all 25 gauges |
+| Medium-flow RMSE (Q10–Q90) | −55.8% |
+| Q99+ RMSE (331 days, 21 gauges) | −9.8%; KGE change not distinguishable from zero |
+| Q99 detection (hits / misses / false alarms) | 115 / 216 / 909 → 77 / 254 / 247 |
+| Low-flow PBIAS (≤ Q10) | +314% → +171% |
+
+Space-time block resampling (gauges, 30- or 90-day calendar blocks, and both)
+shows which differences are robust:
+
+<p align="center">
+  <img src="docs/assets/block_bootstrap_intervals.png" alt="95% intervals for the 3× model minus raw NWM under five resampling schemes" width="85%">
+</p>
+
+The fall in Q99 probability of detection and the all-day RMSE and KGE gains hold
+under every scheme. The Q99 CSI gain and the Q99+ RMSE reduction do not survive
+joint space-time resampling, and the Q99+ bias change is never distinguishable
+from zero.
+
+## Risk analysis and decision policy
+
+Decision loss for daily Q99 alerts is L(k) = F + k·M, where F counts false alarms,
+M counts missed exceedances, and k is the cost of a miss relative to a false
+alarm. Forty candidate alert rules (raw NWM, 3×, 10×, NWM-or-3×, NWM-or-10×, each
+at 0.5–1.2 × Q99) were compared. The policy is **learned on the validation period
+and applied once to the test period**, so its boundaries are not chosen on the
+data used to report them.
+
+**Decision-tree matrix (learned on validation; ranges on the evaluated grid k = 0.5–100)**
+
+| Cost ratio k | Alert rule |
+|---|---|
+| 0.5 – 0.997 | 3× at 1.2 × Q99 |
+| 1.006 – 1.42 | 3× at 1.1 × Q99 |
+| 1.433 – 2.985 | 10× at 1.1 × Q99 |
+| 3.012 – 12.51 | 3× at Q99 |
+| 12.621 – 33.393 | 10× at 0.8 × Q99 |
+| 33.69 – 100 | 10× at 0.7 × Q99 |
+
+**Test-period evaluation and mitigation (space-time bootstrap, 2,000 draws)**
+
+| k | Policy rule | Misses / false alarms | Loss vs fixed raw NWM at Q99 | 95% interval (loss difference) |
+|---:|---|---|---:|---|
+| 1 | 3× at 1.2 × Q99 | 299 / 92 | −65% | −1,568 to −158 |
+| 2 | 10× at 1.1 × Q99 | 267 / 176 | −47% | −1,402 to −103 |
+| 10 | 3× at Q99 | 254 / 247 | −9% | −1,024 to 301 |
+| 50 | 10× at 0.7 × Q99 | 117 / 1,899 | −34% | −10,303 to −120 |
+
+<p align="center">
+  <img src="docs/assets/risk_policy_curves.png" alt="Test loss relative to raw NWM across cost ratios for fixed models and the validation-learned policy" width="80%">
+</p>
+
+The policy never reverts to raw NWM. Against the fixed 3× correction at Q99, the
+mitigation works in both directions: at k = 1 it raises the threshold, cutting
+false alarms from 247 to 92 while misses rise from 254 to 299; at k = 50 it lowers
+the threshold, cutting misses from 254 to 117 (POD 0.23 to 0.65) while false
+alarms rise from 247 to 1,899. Regret against a hindsight oracle is small for k ≤ 5 but large at
+k = 50, where the threshold rests on only 84 validation exceedances. Costs are
+illustrative and do not estimate economic damages.
+
+## Reproducing the Paper 1 analyses
+
+The processed USGS–NWM dataset belongs to the data provider and is not
+redistributed; prediction files derived from it stay local (`.gitignore`). With
+the dataset at `data/raw/collaborator/Hydrologic-AI/`:
+
+```bash
+# validation ablation with gauge bootstrap (3x and 10x)
+python workflow/ablation_climatology.py data/raw/collaborator/Hydrologic-AI/data_model_input.parquet \
+    results/metrics/station_qc_summary.csv results/metrics/feature_provenance_summary.csv \
+    results/ablation_climatology_boot_w3 --weight 3 --bootstrap 2000
+python workflow/ablation_climatology.py data/raw/collaborator/Hydrologic-AI/data_model_input.parquet \
+    results/metrics/station_qc_summary.csv results/metrics/feature_provenance_summary.csv \
+    results/ablation_climatology_boot_w10 --weight 10 --bootstrap 2000
+
+# held-out test (scored once; refuses to overwrite) and post hoc analyses
+python workflow/heldout_test.py data/raw/collaborator/Hydrologic-AI/data_model_input.parquet \
+    results/metrics/station_qc_summary.csv results/metrics/feature_provenance_summary.csv results/heldout_test
+python workflow/heldout_metrics.py results/heldout_test/heldout_predictions.csv \
+    data/raw/collaborator/Hydrologic-AI/data_model_input.parquet results/heldout_test
+python workflow/heldout_block_bootstrap.py results/heldout_test/heldout_predictions.csv results/heldout_test
+
+# Monte Carlo evaluation of the future-information test (no collaborator data)
+python workflow/montecarlo_future_info.py results/montecarlo_future_info --reps 200
+
+# risk analysis: policy learned on validation, evaluated once on test
+python workflow/risk_decision.py \
+    results/ablation_climatology_boot_w3/validation_predictions.parquet \
+    results/ablation_climatology_boot_w10/validation_predictions.parquet \
+    results/heldout_test/heldout_predictions.csv results/risk_decision
+```
+
+All random procedures use fixed seeds, so reruns reproduce the committed tables.
+
 ## Previous graph-ML and Kafka research
 
 Earlier HYDRO-FLOW-AI experiments investigated river-network-aware machine
@@ -466,6 +636,10 @@ stations remain outside the model-eligible cohort.
 - Incorporate realistic upstream travel times.
 - Derive event thresholds from training data or official thresholds.
 - Evaluate unseen basins and extreme periods.
+- Register every column with its source window and forecast-time availability.
+- Test derived columns for future information before modelling.
+- Rebuild climatologies and other target-derived features from training rows only.
+- Choose thresholds and decision rules on validation data, never on the test period.
 
 ## Repository structure
 
@@ -480,8 +654,22 @@ HYDRO-FLOW-AI/
 │   ├── hydro_flow_ai/          # original reconstruction package
 │   └── hydroflow_ai/           # v0.3.1 correction/diagnostic package
 ├── tests/
+├── results/                    # committed summary tables and figures only
+│   ├── provenance/
+│   ├── ablation_climatology*/
+│   ├── heldout_test/
+│   ├── montecarlo_future_info/
+│   └── risk_decision/
 ├── workflow/
 │   ├── Snakefile
+│   ├── HighFlowValidation.smk
+│   ├── validate_high_flow.py
+│   ├── ablation_climatology.py
+│   ├── heldout_test.py
+│   ├── heldout_metrics.py
+│   ├── heldout_block_bootstrap.py
+│   ├── montecarlo_future_info.py
+│   ├── risk_decision.py
 │   ├── envs/
 │   └── profiles/
 ├── Dockerfile
@@ -525,6 +713,13 @@ hydroflow smoke
 - official or training-derived event thresholds;
 - probabilistic quantiles and calibration;
 - real USGS/NWM ingestion adapters.
+
+### Paper 1 follow-up
+
+- matched comparison with the original PP-ML method on identical held-out gauge-days;
+- refit bootstrap and event-based resampling of flood detection;
+- provider confirmation for precipitation, temperature, storage and SWE;
+- archival release with a DOI for the exact Paper 1 code version.
 
 ### Later research
 

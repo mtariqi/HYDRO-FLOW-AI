@@ -62,7 +62,7 @@
 
 HYDRO-FLOW-AI is a research platform for diagnosing and correcting weak
 streamflow estimates from the U.S. National Water Model (NWM). The current
-v0.3.1 release learns a residual correction around an NWM-like physical
+v0.4.0 release learns a residual correction around an NWM-like physical
 forecast, evaluates performance by station and flow event, and converts model
 results into traceable evidence records for station-specific diagnostics.
 
@@ -77,7 +77,7 @@ The platform separates four concerns:
 4. **Evidence-grounded interpretation** — a graph-RAG-compatible evidence
    layer and FastAPI endpoints for station diagnostics.
 
-> **Research status:** v0.3.1 validates the software workflow with synthetic
+> **Research status:** v0.4.0 validates the software workflow with synthetic
 > data. Retrospective real-data analyses for Paper 1 (leakage audit, Monte Carlo
 > evaluation, held-out benchmark, robustness and risk analysis) are complete and
 > summarized below. None of these results demonstrates operational forecast
@@ -267,7 +267,7 @@ See [workflow/README.md](workflow/README.md) for local and Slurm execution.
 
 ## Current model
 
-The v0.3.1 baseline estimates the residual between observed discharge and the
+The v0.4.0 baseline estimates the residual between observed discharge and the
 physical forecast:
 
 $$
@@ -356,7 +356,7 @@ $$
 
 ### Synthetic verification result
 
-One validated v0.3.1 run produced:
+One validated v0.4.0 run produced:
 
 | Measure | Result |
 |---|---:|

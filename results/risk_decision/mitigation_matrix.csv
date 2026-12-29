@@ -1,0 +1,13 @@
+k,state,rule,test_misses,test_false_alarms,test_pod,test_loss
+1,before (3x @ 1xQ99),3x @ 1xQ99,254,247,0.233,501
+1,after (policy),3x @ 1.2xQ99,299,92,0.097,391
+2,before (3x @ 1xQ99),3x @ 1xQ99,254,247,0.233,755
+2,after (policy),10x @ 1.1xQ99,267,176,0.193,710
+5,before (3x @ 1xQ99),3x @ 1xQ99,254,247,0.233,1517
+5,after (policy),3x @ 1xQ99,254,247,0.233,1517
+10,before (3x @ 1xQ99),3x @ 1xQ99,254,247,0.233,2787
+10,after (policy),3x @ 1xQ99,254,247,0.233,2787
+20,before (3x @ 1xQ99),3x @ 1xQ99,254,247,0.233,5327
+20,after (policy),10x @ 0.8xQ99,164,1005,0.505,4285
+50,before (3x @ 1xQ99),3x @ 1xQ99,254,247,0.233,12947
+50,after (policy),10x @ 0.7xQ99,117,1899,0.647,7749

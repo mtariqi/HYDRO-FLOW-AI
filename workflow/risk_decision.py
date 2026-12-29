@@ -43,7 +43,7 @@ Outputs (folder given as `out`)
   decision_tree.md         the same tree as readable rules
   policy_evaluation.csv    test loss of the policy, fixed models and oracle at report k
   policy_bootstrap.csv     bootstrap intervals and win probabilities at report k
-  mitigation_matrix.csv    risk indicators for the 3x model before and after mitigation
+  mitigation_matrix.csv    misses, false alarms, POD and loss: 3x before and policy after, by k
   risk_curves.png          test-period loss curves
 """
 
@@ -251,41 +251,23 @@ def main():
     boot = pd.DataFrame(boot)
 
     # ----- mitigation matrix (quantified where the data allow) -----
-    k_ref = 10
-    r_mit = pol[k_ref]
     i3 = fixed["3x"]
-    mit = pd.DataFrame(
-        [
-            {
-                "risk": "Missed extreme-flow days",
-                "indicator": "test misses (Q99 station-days)",
-                "before_3x": int(mt[i3]),
-                "after_policy_k10": int(mt[r_mit]),
-                "mitigation": meta.rule[r_mit],
-            },
-            {
-                "risk": "Excessive false alarms",
-                "indicator": "test false alarms",
-                "before_3x": int(ft[i3]),
-                "after_policy_k10": int(ft[r_mit]),
-                "mitigation": meta.rule[r_mit],
-            },
-            {
-                "risk": "Detection rate",
-                "indicator": "test POD",
-                "before_3x": round(ht[i3] / (ht[i3] + mt[i3]), 3),
-                "after_policy_k10": round(ht[r_mit] / (ht[r_mit] + mt[r_mit]), 3),
-                "mitigation": meta.rule[r_mit],
-            },
-            {
-                "risk": "Decision loss at k = 10",
-                "indicator": "F + 10 M",
-                "before_3x": int(ft[i3] + 10 * mt[i3]),
-                "after_policy_k10": int(ft[r_mit] + 10 * mt[r_mit]),
-                "mitigation": meta.rule[r_mit],
-            },
-        ]
-    )
+    mrows = []
+    for k in REPORT_K:
+        r = pol[k]
+        for label, idx in (("before (3x @ 1xQ99)", i3), ("after (policy)", r)):
+            mrows.append(
+                {
+                    "k": k,
+                    "state": label,
+                    "rule": meta.rule[idx],
+                    "test_misses": int(mt[idx]),
+                    "test_false_alarms": int(ft[idx]),
+                    "test_pod": round(ht[idx] / (ht[idx] + mt[idx]), 3),
+                    "test_loss": int(ft[idx] + k * mt[idx]),
+                }
+            )
+    mit = pd.DataFrame(mrows)
 
     # ----- outputs -----
     a.out.mkdir(parents=True, exist_ok=True)
@@ -341,7 +323,7 @@ def main():
         "policy minus fixed models"
     )
     print(boot.round(3).to_string(index=False))
-    print("\nMITIGATION MATRIX (3x model before and after the k = 10 policy)")
+    print("\nMITIGATION MATRIX (3x model before and after the policy, by k)")
     print(mit.to_string(index=False))
     print(f"\nSaved to {a.out}")
 

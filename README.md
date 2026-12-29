@@ -93,7 +93,7 @@ The platform separates four concerns:
 | Chronological splitting | Implemented | Synthetic demo: 70% train, 15% validation, 15% test; retrospective benchmark: fixed chronological date cutoffs |
 | Station and event metrics | Implemented | KGE, NSE, RMSE, MAE, bias, CSI and detection metrics |
 | Snakemake workflow | Implemented | Local and Slurm profiles |
-| Real-data USGS/NWM benchmark | Completed — retrospective | Compared raw NWM with residual correction on 41,955 held-out station-days across 25 eligible gauges; not evidence of operational forecast skill |
+| Real-data USGS/NWM benchmark | Completed — validation and held-out test | Validation: 38,151 station-days (2011-07-11 to 2016-02-19). Held-out test: 41,955 station-days from 2016-02-20, scored once with frozen models by `workflow/heldout_test.py`. Not evidence of operational forecast skill |
 | High-flow validation workflow | Implemented — merged | Standalone [Snakemake workflow](workflow/HighFlowValidation.smk) compares raw NWM, 3×, and 10× weighting on validation data and reports gauge-level and peak errors |
 | Daily Q99+ detection report | Verified locally — not yet merged | Counts hits, misses, and false alarms and reports POD, FAR, and CSI across all validation days using training-derived gauge thresholds |
 | Evidence graph | Implemented | Deterministic offline retrieval baseline |

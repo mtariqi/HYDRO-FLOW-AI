@@ -1,0 +1,8 @@
+run_utc: 2026-12-29T02:38:50+00:00
+git_commit: d213255f0e6606051a96a57e236c1b94cf5783a5
+train_end: 2011-07-11  test_start: 2016-02-20
+rows: train=164530 test=41955 gauges=25
+weights: (3, 10)  features: NWM_flow, agri_perc, basin_mean_elevation, basin_mean_slope, day_of_year, dec_lat_va, dec_long_va, forest_perc, imperv_perc, total_area
+sha256 a185f8c1ddb172a3368f465003df46d5fea8976327036e50fda375a5134a1609  data/raw/collaborator/Hydrologic-AI/data_model_input.parquet
+sha256 010bd7e57182c124fab92aefb358571f67b2a5943cf734d5db15aeed06da363e  results/metrics/station_qc_summary.csv
+sha256 73c99b31a1e3dd158bdd8e7b0467abd2e1b25017b0f80cf95b190890187caddc  results/metrics/feature_provenance_summary.csv

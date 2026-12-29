@@ -375,7 +375,7 @@ regular than operational hydrology and cannot establish real-world skill.
 ## Leakage audit and Monte Carlo evaluation
 
 Four derived columns (station × day-of-year `min`, `max`, `mean`, `median`) were
-found to be a climatology computed over more observations than the dataset holds.
+found to be a climatology consistent with a larger source record than the dataset holds.
 Among groups with a new post-training record, the stored maximum matched that
 later observation in **99.8%** of cases and the stored minimum in **98.0%**. This
 is direct evidence of leakage for `min` and `max`; `mean` and `median` share the

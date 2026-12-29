@@ -89,7 +89,8 @@ The platform separates four concerns:
 > streamflow estimates while preserving temporal validity, hydrological
 > interpretability, event-detection performance, and reproducibility?
 
-<img width="1683" height="721" alt="image" src="https://github.com/user-attachments/assets/94779090-a924-4b99-890b-b1f55f5771db" />
+<img width="1584" height="706" alt="image" src="https://github.com/user-attachments/assets/b3984cec-bd63-40c2-9614-902f43087528" />
+
 
 ## Study workflow
 
